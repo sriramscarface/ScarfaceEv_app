@@ -30,7 +30,8 @@ hours with the operator.
 Avoid installing these rules over another app. They only allow the two web
 collections evStations and evBookings. The native Swift app has a different schema.
 Open https://console.firebase.google.com/ and create a separate project.
-Under Authentication enable Email/Password. Create the default Cloud Firestore
+Under Authentication > Sign-in method enable Phone. Add localhost and your
+deployed site to Authorized domains. Create the default Cloud Firestore
 database in production mode. Under Project settings add a Web app (</>).
 Copy only the firebaseConfig object from the web SDK setup. In
 Mobile/www/firebase-config.js replace null with the object, keeping the assignment.
@@ -45,8 +46,10 @@ window.SCARFACE_FIREBASE = {
 
 Never paste private service account credentials into this file.
 For localhost testing open Firestore Database > Rules in the dedicated project.
-Replace the rules with firestore.rules and publish. Reload localhost.
-If needed add localhost in Authentication > Settings > Authorized domains.
+Replace the rules with firestore.rules and publish. Reload localhost. Sign-in
+starts with required name and email fields, followed by a 10-digit Indian mobile
+number (the +91 country code is fixed) and SMS OTP verification. Firebase
+applies its own SMS quotas and phone verification checks.
 
 3. Use Android and iPhone GPS over HTTPS
 For map-only preview use the Wi-Fi address printed by the Windows launcher.

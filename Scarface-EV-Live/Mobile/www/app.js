@@ -2,12 +2,17 @@
 const $=id=>document.getElementById(id), dialog=document.querySelector('dialog');
 const cities={Hyderabad:[17.385,78.4867],Bengaluru:[12.9716,77.5946],Chennai:[13.0827,80.2707],Mumbai:[19.076,72.8777],Delhi:[28.6139,77.209],Pune:[18.5204,73.8567],Vijayawada:[16.5062,80.648],Visakhapatnam:[17.6868,83.2185],Ahmedabad:[23.0225,72.5714],Kolkata:[22.5726,88.3639],Kochi:[9.9312,76.2673]};
 let centre=cities.Hyderabad, directory=[],hosts=[],requests=[],received=[],markers,map,locationMarker,currentLocation,controller;
-let locationWatchId=null,hasLocationFix=false,hostSnapshotLoaded=false,hostIds=new Set();
+let locationWatchId=null,hasLocationFix=false,hostSnapshotLoaded=false,hostIds=new Set(),mapInitialized=false;
 let manualSearchCentre=false;
 let auth,db,api,user,authAPI,subscriptions=[],page='explore';
+let confirmationResult,recaptchaVerifier,otpInterval=null,pendingDisplayName='';
 const config=window.SCARFACE_FIREBASE;
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const report=e=>{(dialog.open?$('error'):$('notice')).textContent=e.message||String(e)};
+const report=e=>{
+ const target=dialog.open?$('error'):(!$('auth-screen').hidden?$('auth-error'):$('notice'));
+ if($('auth-status'))$('auth-status').textContent='';
+ target.textContent=e.message||String(e);
+};
 const run=fn=>async e=>{if(e)e.preventDefault();try{await fn(e)}catch(err){report(err)}};
 function modal(title,content){
  $('heading').textContent=title;$('body').innerHTML=content;$('error').textContent='';
@@ -159,6 +164,8 @@ function moveSearchCentre(lat,lon,label,search=true,fit=true){
  if(search)nearby();else showStations();
 }
 function setupMap(){
+ if(mapInitialized)return;
+ mapInitialized=true;
  if(window.L){
   map=L.map('map').setView(centre,12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
@@ -172,8 +179,7 @@ function setupMap(){
  $('search').onclick=()=>{manualSearchCentre=true;const p=map?.getCenter().wrap();moveSearchCentre(...(p?[p.lat,p.lng]:centre),'Selected on map')};
  $('gps').onclick=()=>locationWatchId!==null?stopLocationTracking():startLocationTracking();
  $('filter').oninput=$('only').onchange=showStations;
- moveSearchCentre(...centre,'Hyderabad default',false,false);
- startLocationTracking();
+ $('search-position').textContent='Search centre · Hyderabad default · 17.38500, 78.48670';
 }
 function details(c){
  const directions=currentLocation
@@ -191,18 +197,89 @@ function details(c){
   }finally{if($('request'))$('request').disabled=false}
  });
 }
-function account(){
- if(!config)return modal('Connect Firebase','<p>Map search is ready. For accounts and live bookings follow START-HERE.txt and fill in Mobile/www/firebase-config.js.</p>');
- if(!auth)return modal('Connection unavailable','<p>Check Firebase configuration and internet access. Reload the page to retry.</p>');
- if(user){
-  modal('Your account',`<p>${esc(user.email)}</p><button id="logout">Sign out</button>`);
-  $('logout').onclick=run(async()=>{await authAPI.signOut(auth);dialog.close();navigate('explore')});return;
+function clearRecaptcha(){
+ if(recaptchaVerifier){recaptchaVerifier.clear();recaptchaVerifier=null}
+}
+function showPhoneLogin(){
+ const name=$('full-name').value.trim();
+ if(!name||!$('email-address').validity.valid){
+  $('auth-error').textContent='Enter your full name and a valid email address to continue.';
+  return;
  }
- modal('Driver & host access',`<form id="login"><label>Email<input type="email" name="email" required autocomplete="email"></label><label>Password<input type="password" minlength="6" name="password" required autocomplete="current-password"></label><div class="row"><button class="primary">Sign in</button><button value="create">Create account</button></div></form>`);
- $('login').onsubmit=run(async e=>{
-  const data=new FormData(e.target),method=e.submitter?.value==='create'?'createUserWithEmailAndPassword':'signInWithEmailAndPassword';
-  await authAPI[method](auth,data.get('email'),data.get('password'));dialog.close();
+ if(!auth||!authAPI){
+  $('auth-error').textContent='Sign-in is still connecting. Wait a moment and try again.';
+  return;
+ }
+ pendingDisplayName=name;
+ $('auth-error').textContent='';$('auth-status').textContent='';
+ $('profile-details').hidden=true;$('phone-auth').hidden=false;
+ $('phone-number').focus();
+}
+function startResendCountdown(){
+ clearInterval(otpInterval);
+ let remaining=30;
+ const button=$('resend-otp');
+ const update=()=>{
+  button.disabled=remaining>0;
+  button.textContent=remaining>0?`Resend code in ${remaining}s`:'Resend code';
+  if(remaining>0)remaining--;
+  else{clearInterval(otpInterval);otpInterval=null}
+ };
+ update();otpInterval=setInterval(update,1000);
+}
+async function sendPhoneCode(phone){
+ const digits=String(phone).replace(/\D/g,'');
+ if(!/^[6-9]\d{9}$/.test(digits))throw Error('Enter a valid 10-digit Indian mobile number.');
+ const normalized='+91'+digits;
+ clearRecaptcha();
+ recaptchaVerifier=new authAPI.RecaptchaVerifier(auth,'recaptcha-container',{size:'invisible'});
+ $('auth-status').textContent='Sending OTP…';
+ confirmationResult=await authAPI.signInWithPhoneNumber(auth,normalized,recaptchaVerifier);
+ $('phone-number').value=normalized;
+ $('phone-login').hidden=true;$('otp-login').hidden=false;
+ $('auth-status').textContent='OTP sent. It may take up to 30 seconds to arrive.';
+ startResendCountdown();
+}
+function setupAuthForms(){
+ $('back-to-profile').onclick=()=>{
+  $('auth-error').textContent='';$('auth-status').textContent='';
+  clearInterval(otpInterval);otpInterval=null;confirmationResult=null;clearRecaptcha();
+  $('phone-login').reset();$('otp-login').reset();
+  $('phone-login').hidden=false;$('otp-login').hidden=true;
+  $('resend-otp').disabled=true;$('resend-otp').textContent='Resend code in 30s';
+  $('phone-auth').hidden=true;$('profile-details').hidden=false;
+  $('use-phone').focus();
+ };
+ const updateContinueState=()=>{
+  $('use-phone').disabled=!$('full-name').value.trim()||!$('email-address').validity.valid;
+  $('auth-error').textContent='';
+ };
+ $('full-name').oninput=$('full-name').onchange=updateContinueState;
+ $('email-address').oninput=$('email-address').onchange=updateContinueState;
+ $('use-phone').onclick=showPhoneLogin;
+ $('phone-login').onsubmit=run(async e=>{
+  const button=$('phone-login').querySelector('[type="submit"]');
+  button.disabled=true;
+  try{await sendPhoneCode(new FormData(e.target).get('phone'))}
+  finally{button.disabled=false}
  });
+ $('otp-login').onsubmit=run(async e=>{
+  if(!confirmationResult)throw Error('Request a new OTP before verifying.');
+  const code=String(new FormData(e.target).get('code')).trim();
+  const credential=await confirmationResult.confirm(code);
+  if(pendingDisplayName)await authAPI.updateProfile(credential.user,{displayName:pendingDisplayName});
+  pendingDisplayName='';
+  clearInterval(otpInterval);otpInterval=null;
+ });
+ $('resend-otp').onclick=run(async()=>{
+  $('auth-error').textContent='';
+  await sendPhoneCode($('phone-number').value);
+ });
+}
+function account(){
+ if(!user){$('auth-screen').hidden=false;return}
+ modal('Your account',`<p>${esc(user.displayName||user.email||user.phoneNumber||'Signed in')}</p><button id="logout">Sign out</button>`);
+ $('logout').onclick=run(async()=>{await authAPI.signOut(auth);dialog.close();navigate('explore')});
 }
 $('account').onclick=account;
 function addStation(){
@@ -267,13 +344,19 @@ function panels(){
 }
 async function connect(){
  panels();
- if(!config){$('notice').textContent='Map mode · Connect Firebase to publish chargers or request a booking.';return}
- if(!window.isSecureContext){$('notice').textContent='Use HTTPS or localhost to access accounts and bookings.';return}
+ if(!config){$('auth-config-warning').textContent='Connect Firebase before signing in. Add the web configuration in Mobile/www/firebase-config.js.';$('auth-config-warning').hidden=false;return}
+ if(!window.isSecureContext){$('auth-config-warning').textContent='Sign-in requires HTTPS or localhost.';$('auth-config-warning').hidden=false;return}
  const [core,a,f]=await Promise.all(['app','auth','firestore'].map(name=>import(`https://www.gstatic.com/firebasejs/11.10.0/firebase-${name}.js`)));
  const app=core.initializeApp(config);api=f;authAPI=a;auth=a.getAuth(app);db=f.getFirestore(app);
  a.onAuthStateChanged(auth,u=>{
   subscriptions.forEach(stop=>stop());subscriptions=[];hosts=[];requests=[];received=[];user=u;
-  $('account').textContent=u?u.email:'Sign in';$('notice').textContent=u?'':'Sign in to see host listings and book.';
+  $('auth-screen').hidden=Boolean(u);document.querySelector('header').hidden=!u;document.querySelector('main').hidden=!u;
+  $('account').textContent=u?(u.displayName||u.email||u.phoneNumber||'Account'):'Sign in';
+  $('notice').textContent='';
+  if(u){
+   clearInterval(otpInterval);otpInterval=null;confirmationResult=null;clearRecaptcha();
+   setupMap();map?.invalidateSize();nearby();startLocationTracking();
+  }else stopLocationTracking();
   panels();showStations();
   if(!u)return;
   const watch=(q,set,after)=>subscriptions.push(f.onSnapshot(q,snap=>{
@@ -291,4 +374,4 @@ async function connect(){
   for(const field of ['driver','host'])watch(f.query(f.collection(db,'evBookings'),f.where(field,'==',u.uid)),x=>{if(field==='driver')requests=x;else received=x});
  });
 }
-setupMap();connect().catch(report);
+setupAuthForms();connect().catch(report);
