@@ -11,7 +11,7 @@ p,footer,small{color:#49655d;font-size:14px;line-height:1.55;margin:10px 0}a{col
 article,.station,dialog{padding:18px;background:white;border:1px solid #d4e1dd;color:inherit;border-radius:17px;text-align:left;overflow-wrap:anywhere}
 article,.station{display:block;width:100%;margin-bottom:10px;font-weight:400}.station b{display:block;margin:9px 0 4px}.pill{padding:4px 9px;border-radius:20px;font-size:13px;font-weight:600}.directory{background:#e8eef7;color:#314f74}
 dialog{width:min(450px,94vw);max-height:88dvh;padding:23px}dialog::backdrop{background:#122f2977}form label{font-weight:600}#error{color:#ab3429}.link{display:inline-block;text-decoration:none;margin:8px 0}#notice:not(:empty){background:#fff3d7;color:#674917;padding:10px 14px;border-radius:12px;font-size:14px}
-#trips,#host{max-width:860px;margin:auto}#account{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#customer,#trips,#host{max-width:860px;margin:auto}#customer{padding:24px;background:white;border:1px solid #d4e1dd;border-radius:17px}#customer .row{justify-content:flex-start}#account{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #auth-screen{min-height:100dvh;display:grid;place-items:center;padding:24px;background:linear-gradient(145deg,#e8f5ee,#f4f7f6)}
 #auth-screen[hidden]{display:none}
 .auth-card{width:min(440px,100%);padding:24px;background:white;border:1px solid #d4e1dd;border-radius:22px;box-shadow:0 18px 55px #122f2912}

@@ -48,8 +48,12 @@ Never paste private service account credentials into this file.
 For localhost testing open Firestore Database > Rules in the dedicated project.
 Replace the rules with firestore.rules and publish. Reload localhost. Sign-in
 starts with required name and email fields, followed by a 10-digit Indian mobile
-number (the +91 country code is fixed) and SMS OTP verification. Firebase
-applies its own SMS quotas and phone verification checks.
+number (the +91 country code is fixed) and SMS OTP verification. The three
+allowlisted host emails are defined in both Mobile/www/app.js and firestore.rules.
+Host access requires verifying the email after phone sign-in; keep the two lists
+in sync and republish the rules when changing host accounts. All other accounts
+open the customer dashboard. Firebase applies its own SMS quotas and phone
+verification checks.
 
 3. Use Android and iPhone GPS over HTTPS
 For map-only preview use the Wi-Fi address printed by the Windows launcher.
