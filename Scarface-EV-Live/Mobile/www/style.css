@@ -1,4 +1,4 @@
-*{box-sizing:border-box}body{background:#f4f7f6;color:#122f29;font:16px/1.45 system-ui,sans-serif;margin:0;padding-top:env(safe-area-inset-top)}
+*{box-sizing:border-box}*[hidden]{display:none!important}body{background:#f4f7f6;color:#122f29;font:16px/1.45 system-ui,sans-serif;margin:0;padding-top:env(safe-area-inset-top)}
 header,nav,.row,strong{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}
 header{background:white;padding:15px 4%;border-bottom:1px solid #d6e3df}strong{font-size:23px;letter-spacing:-1px}.brand-mark{display:block;width:40px;height:40px;border-radius:13px;flex:none}
 main{width:92%;max-width:1500px;margin:auto;padding:18px 0 40px}button,input,select,.link{font:inherit;color:inherit;border:1px solid #cbdad6;background:white;padding:11px 14px;border-radius:12px;max-width:100%}button,.link{cursor:pointer;font-weight:600}button:hover,.link:hover{background:#e0f5e8;color:#104e3b}button:disabled{opacity:.5}
@@ -12,4 +12,17 @@ article,.station,dialog{padding:18px;background:white;border:1px solid #d4e1dd;c
 article,.station{display:block;width:100%;margin-bottom:10px;font-weight:400}.station b{display:block;margin:9px 0 4px}.pill{padding:4px 9px;border-radius:20px;font-size:13px;font-weight:600}.directory{background:#e8eef7;color:#314f74}
 dialog{width:min(450px,94vw);max-height:88dvh;padding:23px}dialog::backdrop{background:#122f2977}form label{font-weight:600}#error{color:#ab3429}.link{display:inline-block;text-decoration:none;margin:8px 0}#notice:not(:empty){background:#fff3d7;color:#674917;padding:10px 14px;border-radius:12px;font-size:14px}
 #trips,#host{max-width:860px;margin:auto}#account{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#auth-screen{min-height:100dvh;display:grid;place-items:center;padding:24px;background:linear-gradient(145deg,#e8f5ee,#f4f7f6)}
+#auth-screen[hidden]{display:none}
+.auth-card{width:min(440px,100%);padding:24px;background:white;border:1px solid #d4e1dd;border-radius:22px;box-shadow:0 18px 55px #122f2912}
+.auth-card>strong{margin-bottom:14px}.auth-card h1{margin:4px 0 8px;text-align:center}.auth-card>p{margin:8px 0 12px}.auth-card label{display:block;font-weight:600}.auth-card label>input{display:block;width:100%;margin:5px 0 10px}.auth-card form button{width:100%;margin:4px 0}
+#use-phone{width:100%;margin-top:6px}
+.auth-back{display:grid;place-items:center;width:40px;height:40px;padding:8px;background:transparent;border-color:transparent;color:#086449;margin:0 0 8px}
+.auth-back svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.phone-field{display:flex;align-items:center;width:100%;margin:7px 0 16px;background:white;border:1px solid #cbdad6;border-radius:12px}
+.phone-field>span{padding:10px 13px;border-right:1px solid #d6e3df}
+.auth-card form .phone-field input{flex:1;min-width:0;width:0;margin:0;border:0;border-radius:0 12px 12px 0}
+#auth-error{color:#ab3429}#auth-status:empty,#auth-error:empty{display:none}
+@media(max-height:600px){#auth-screen{padding:12px}.auth-card{padding:18px}.auth-card>strong{margin-bottom:10px}.auth-card h1{font-size:30px;margin:2px 0 6px}.auth-card>p{margin:6px 0 8px}.auth-card label>input{margin:4px 0 8px;padding:8px 11px}#use-phone{margin-top:4px;padding:9px 12px}}
+@media(max-height:450px){#auth-screen{padding:8px}.auth-card{padding:14px;border-radius:18px}.auth-card>strong{font-size:18px;gap:7px;margin-bottom:5px}.auth-card .brand-mark{width:32px;height:32px}.auth-card h1{font-size:26px;line-height:1.2;margin:0 0 3px}.auth-card>p{font-size:13px;margin:4px 0 6px}.auth-card label{font-size:14px}.auth-card label>input{margin:2px 0 5px;padding:6px 9px}#use-phone{margin-top:3px;padding:7px 10px;font-size:14px}}
 @media(max-width:830px){header{padding:10px 4%}strong{font-size:20px}#account{max-width:38%}nav{position:fixed;bottom:0;left:0;right:0;background:white;padding:8px 4% calc(8px + env(safe-area-inset-bottom));z-index:2000;justify-content:space-around;border-top:1px solid #dae6df;gap:1px}nav button{font-size:14px}main{padding-bottom:110px}.layout{display:flex;flex-direction:column;gap:12px}#map{order:-1;height:43vh;min-height:290px}aside{height:auto;overflow:visible}#explore>.row>*{flex:auto;font-size:14px;padding:10px}#explore>.row{gap:6px}}

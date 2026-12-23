@@ -9,8 +9,38 @@
 <script defer src="firebase-config.js"></script>
 <script defer src="app.js"></script>
 </head><body>
-<header><strong><img class="brand-mark" src="brand-mark.png" alt=""> Scarface EV</strong><nav><button data-page="explore" class="on">Explore</button><button data-page="trips">Bookings</button><button data-page="host">Host</button></nav><button id="account">Sign in</button></header>
-<main>
+<section id="auth-screen" aria-labelledby="auth-title">
+<div class="auth-card">
+<strong><img class="brand-mark" src="brand-mark.png" alt=""> Scarface EV</strong>
+<h1 id="auth-title">Welcome</h1>
+<p>Sign in to find chargers, make bookings, or host a charger.</p>
+<div id="profile-details">
+<label>Full name<input id="full-name" name="name" type="text" maxlength="80" required autocomplete="name"></label>
+<label>Email<input id="email-address" name="email" type="email" required autocomplete="email"></label>
+<button id="use-phone" class="primary" type="button" disabled>Login with mobile number</button>
+</div>
+<div id="phone-auth" hidden>
+<button id="back-to-profile" class="auth-back" type="button" aria-label="Back to details" title="Back to details"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5m7 7-7-7 7-7"/></svg></button>
+<form id="phone-login">
+<label>Enter your mobile number
+<span class="phone-field"><span>+91</span><input id="phone-number" name="phone" type="tel" required autocomplete="tel-national" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="9876543210"></span>
+</label>
+<button class="primary" type="submit">Send OTP</button>
+</form>
+<form id="otp-login" hidden>
+<label>Enter the OTP<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+<button class="primary" type="submit">Verify and continue</button>
+<button id="resend-otp" type="button" disabled>Resend code in 30s</button>
+</form>
+</div>
+<div id="recaptcha-container"></div>
+<p id="auth-status" role="status"></p>
+<p id="auth-error" role="alert"></p>
+<p id="auth-config-warning" hidden>Sign-in is unavailable. Check the Firebase configuration and try again.</p>
+</div>
+</section>
+<header hidden><strong><img class="brand-mark" src="brand-mark.png" alt=""> Scarface EV</strong><nav><button data-page="explore" class="on">Explore</button><button data-page="trips">Bookings</button><button data-page="host">Host</button></nav><button id="account">Sign in</button></header>
+<main hidden>
 <div id="notice" role="status"></div>
 <section id="explore">
 <h1>Find a charger</h1>
