@@ -1,0 +1,19 @@
+Scarface EV | Mobile
+Use the parent START-HERE.txt for web previews, Firebase and HTTPS hosting.
+To preview from Windows with Node installed, double-click Start-Mobile.cmd.
+
+Optional Capacitor 7 projects
+Configure www/firebase-config.js first. In this folder run npm install.
+Set a unique appId in capacitor.config.json for distribution.
+For Android with Android Studio, JDK 21 and SDK 35 run
+npx cap add android
+npm run android
+
+For iOS on macOS with Xcode and CocoaPods run
+npx cap add ios
+npm run ios
+
+Before testing device location set platform permissions, including
+NSLocationWhenInUseUsageDescription for iOS. Test WebView permissions and
+map access on your device. The HTTPS browser edition is the primary version.
+Run npm run sync after changing www. No compiled app is included.

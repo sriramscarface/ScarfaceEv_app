@@ -1,0 +1,6 @@
+{
+ "name":"scarface-ev-mobile","version":"1.0.0","private":true,
+ "scripts":{"start":"node preview.cjs","android":"cap open android","ios":"cap open ios","sync":"cap sync"},
+ "dependencies":{"@capacitor/core":"^7.0.0","@capacitor/android":"^7.0.0","@capacitor/ios":"^7.0.0"},
+ "devDependencies":{"@capacitor/cli":"^7.0.0"}
+}

@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signed() { return request.auth != null; }
+  function uid() { return request.auth.uid; }
+  function station(id) { return /databases/$(database)/documents/evStations/$(id); }
+  function booking(id) { return /databases/$(database)/documents/evBookings/$(id); }
+  function validId(id) { return id is string && id.matches('[a-zA-Z0-9]{20}'); }
+  function text(v,n) { return v is string && v.size()>0 && v.size()<=n; }
+  function acquiring(id,s,bid) {
+   let before=get(booking(bid)).data;
+   let after=getAfter(booking(bid)).data;
+   return s.enabled && s.lock=='' && before.station==id && before.host==uid()
+    && before.state=='pending' && after.state=='accepted';
+  }
+  function releasing(id,s) {
+   let before=get(booking(s.lock)).data;
+   let after=getAfter(booking(s.lock)).data;
+   return before.station==id && uid() in [before.host,before.driver]
+    && before.state in ['accepted','active'] && after.state in ['completed','cancelled'];
+  }
+  match /evStations/{id} {
+   allow read: if signed();
+   allow create: if signed() && validId(id)
+    && request.resource.data.keys().hasOnly(['name','address','connector','lat','lon','enabled','owner','lock'])
+    && request.resource.data.owner==uid() && request.resource.data.enabled==true && request.resource.data.lock==''
+    && text(request.resource.data.name,70) && text(request.resource.data.address,160)
+    && text(request.resource.data.connector,65)
+    && request.resource.data.lat is number && request.resource.data.lat>=-85 && request.resource.data.lat<=85
+    && request.resource.data.lon is number && request.resource.data.lon>=-180 && request.resource.data.lon<=180;
+   allow update: if signed() && (
+    (resource.data.owner==uid() && resource.data.lock=='' && request.resource.data.enabled is bool
+     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enabled']))
+    || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lock']) && (
+     (resource.data.owner==uid() && validId(request.resource.data.lock) && acquiring(id,resource.data,request.resource.data.lock))
+     || (resource.data.lock!='' && request.resource.data.lock=='' && releasing(id,resource.data))
+    )));
+  }
+  function canRequest(b) {
+   let s=get(station(b.station)).data;
+   return b.keys().hasOnly(['host','driver','station','state','minutes','created','updated'])
+    && b.host==s.owner && b.driver==uid() && b.host!=uid()
+    && s.enabled && s.lock=='' && b.minutes in [30,60,120] && b.state=='pending'
+    && b.created==request.time && b.updated==request.time;
+  }
+  function transition(id,b,n) {
+   let s=get(station(b.station)).data;
+   let a=getAfter(station(b.station)).data;
+   return (b.state=='pending' && n=='cancelled')
+    || (b.state=='pending' && n=='accepted' && b.host==uid() && s.enabled && s.lock=='' && a.lock==id)
+    || (b.state=='accepted' && n=='active' && b.driver==uid() && s.lock==id && a.lock==id)
+    || (s.lock==id && a.lock=='' && ((b.state=='accepted' && n=='cancelled') || (b.state=='active' && n=='completed')));
+  }
+  match /evBookings/{id} {
+   allow read: if signed() && (resource.data.driver==uid() || resource.data.host==uid());
+   allow create: if signed() && validId(id) && validId(request.resource.data.station) && canRequest(request.resource.data);
+   allow update: if signed() && uid() in [resource.data.driver,resource.data.host]
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','updated'])
+    && request.resource.data.updated==request.time && transition(id,resource.data,request.resource.data.state);
+  }
+ }
+}

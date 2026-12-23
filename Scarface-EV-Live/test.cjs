@@ -1,0 +1,56 @@
+const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('node:fs')
+const src=fs.readFileSync(__dirname+'/Mobile/www/app.js','utf8');
+const nodes={},get=id=>nodes[id]??={value:id==='radius'?'5':'',add(){},append(){},replaceChildren(){}};
+const testState={fetchCount:0};
+const context={document:{querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{isSecureContext:true},L:null,navigator:{geolocation:{
+ watchPosition(success){testState.locationSuccess=success;return 17},clearWatch(id){testState.clearedWatch=id}
+}},confirm:()=>true,Option:class{},AbortController,URLSearchParams,setTimeout,clearTimeout,assert,testState,fetch:async(url,opt)=>{
+ testState.fetchCount++;
+ assert.match(opt.body.get('data'),/around:5000,17.3850,78.4867/)
+ return {ok:true,json:async()=>({elements:[{lat:17.385,lon:78.4867,tags:{name:'A'}}]})}
+}};
+vm.runInNewContext(src+'\n'+`(async()=>{
+ await nearby();
+ assert.equal(directory[0].name,'A');
+ assert.equal(km(directory[0]),0);
+ assert.equal(openForBooking(directory[0]),false);
+ const route=new URLSearchParams(directionsUrl([17.12345,78.54321],{lat:17.45678,lon:78.98765}).split('?')[1]);
+ assert.equal(route.get('origin'),'17.12345,78.54321');
+ assert.equal(route.get('destination'),'17.45678,78.98765');
+ assert.equal(route.get('travelmode'),'driving');
+ const decoded=decode([{center:{lat:10,lon:11},tags:{'socket:type2':'2'}},{lat:2,lon:3,tags:{access:'private'}}]);
+ assert.equal(decoded.length,1);assert.equal(decoded[0].connector,'type2');
+ assert.equal(actions('pending',false).includes('accepted'),false);
+ assert.equal(actions('accepted',true).includes('active'),false);
+ const docs={s:{enabled:true,lock:''},a:{host:'H',driver:'D',state:'pending'},b:{host:'H',driver:'E',state:'pending'}};
+ api={doc:(db,col,id)=>id,serverTimestamp:()=>0,runTransaction:async(db,fn)=>fn({get:async id=>({data:()=>docs[id]}),update:(id,data)=>Object.assign(docs[id],data)})};
+ user={uid:'H'};
+ const act=(id,next)=>change({...docs[id],id,station:'s'},next);
+ await act('a','accepted');assert.equal(docs.s.lock,'a');
+ await assert.rejects(act('b','accepted'),/reserved/);
+ user={uid:'D'};await act('a','active');await act('a','completed');assert.equal(docs.s.lock,'');
+ user={uid:'H'};await act('b','accepted');await act('b','cancelled');assert.equal(docs.s.lock,'');
+ const mapLayers={items:[],clearLayers(){this.items=[]}};
+ L={circleMarker:(coords,options)=>({coords,options,addTo(target){if(target.items)target.items.push(this);return this},bindTooltip(){return this},on(){return this},remove(){}}),latLngBounds:points=>points};
+ markers=mapLayers;map={setView(){},getZoom(){return 12},fitBounds(bounds){this.bounds=bounds}};
+ hosts=[
+  {id:'station000000000001',name:'Far A',address:'',connector:'CCS2',lat:18,lon:78,owner:'X',enabled:true,lock:''},
+  {id:'station000000000002',name:'Far B',address:'',connector:'CCS2',lat:19,lon:79,owner:'Y',enabled:true,lock:''}
+ ];
+ directory=[];$('radius').value='5';hasLocationFix=false;showStations();
+ assert.equal(mapLayers.items.length,2,'all Firebase chargers should be marked regardless of radius');
+ fitAllStations();assert.equal(map.bounds.length,2,'map bounds should include every registered charger');
+ assert.equal($('gps').textContent,'Stop location tracking');
+ testState.locationSuccess({coords:{latitude:17.4,longitude:78.5,accuracy:4}});
+ assert.match($('position').textContent,/±4 m/);
+ const afterFirstLocation=testState.fetchCount;
+ testState.locationSuccess({coords:{latitude:17.4001,longitude:78.5001,accuracy:5}});
+ assert.equal(testState.fetchCount,afterFirstLocation,'location updates should not repeat public directory searches');
+ const fixedLocation=currentLocation.slice(),locationLabel=$('position').textContent;
+ moveSearchCentre(18,78,'Selected point',false,false);
+ assert.equal(currentLocation[0],fixedLocation[0],'moving the search centre must not change GPS latitude');
+ assert.equal(currentLocation[1],fixedLocation[1],'moving the search centre must not change GPS longitude');
+ assert.equal($('position').textContent,locationLabel,'moving the search centre must not change GPS status');
+ assert.match($('search-position').textContent,/18\.00000, 78\.00000/);
+ $('gps').onclick();assert.equal(testState.clearedWatch,17);assert.equal($('gps').textContent,'◎ My location');
+})()`,context).then(()=>console.log('Map fixture and simulated booking tests passed.')).catch(e=>{console.error(e);process.exitCode=1})

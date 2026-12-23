@@ -1,0 +1,94 @@
+Scarface EV | Maps and live host bookings
+Extract the entire folder. The Windows, Android browser and iPhone browser versions
+share Mobile/www. Internet is required. No payment or hardware control is included.
+
+1. Try the map on Windows
+Install Node.js 22 or later. Double-click Windows/Start-ScarfaceEV.cmd.
+Keep the window open and visit http://localhost:5180 in Edge or Chrome.
+Alternatively run node Mobile/preview.cjs from the folder containing this file.
+Only use the preview server on trusted Wi-Fi. Ctrl+C stops it.
+
+Hyderabad is the fallback view, not a detected location. On page load, allow the
+browser's location prompt to center the map on you and search nearby chargers.
+Tracking continues until you click Stop location tracking; location is not saved.
+Click My location to retry after denying permission. Registered Firebase chargers
+appear as map markers; when location is active, the map stays centered on you and
+the nearby list uses the selected radius. The blue dot is your GPS location.
+Panning or selecting a point changes the search centre without changing the GPS
+position. Search is limited to 250 directory results. Map tiles reveal the viewed
+area to OpenStreetMap. Overpass receives the
+search coordinates rounded to four decimal places, first at overpass-api.de, then
+overpass.private.coffee if needed. Public services may time out; this does not
+prevent Firebase charger listings from appearing.
+Directions opens Google Maps with the latest device GPS fix as the origin and the
+charger's saved map coordinates as the destination. Tapping Directions shares
+those coordinates with Google Maps.
+Directory entries are not verified or reservable. Check access, plug type and
+hours with the operator.
+
+2. Enable shared booking on a NEW dedicated Firebase project
+Avoid installing these rules over another app. They only allow the two web
+collections evStations and evBookings. The native Swift app has a different schema.
+Open https://console.firebase.google.com/ and create a separate project.
+Under Authentication enable Email/Password. Create the default Cloud Firestore
+database in production mode. Under Project settings add a Web app (</>).
+Copy only the firebaseConfig object from the web SDK setup. In
+Mobile/www/firebase-config.js replace null with the object, keeping the assignment.
+Example structure
+
+window.SCARFACE_FIREBASE = {
+  apiKey: "YOUR_WEB_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  appId: "YOUR_WEB_APP_ID"
+};
+
+Never paste private service account credentials into this file.
+For localhost testing open Firestore Database > Rules in the dedicated project.
+Replace the rules with firestore.rules and publish. Reload localhost.
+If needed add localhost in Authentication > Settings > Authorized domains.
+
+3. Use Android and iPhone GPS over HTTPS
+For map-only preview use the Wi-Fi address printed by the Windows launcher.
+HTTP Wi-Fi preview disables sign-in and may block GPS. Use HTTPS for both.
+To publish to your own NEW Firebase Hosting site run these commands in the
+extracted project root (where firebase.json is located). Replace YOUR_PROJECT_ID.
+
+npm install -g firebase-tools
+firebase login
+firebase deploy --only firestore:rules,hosting --project YOUR_PROJECT_ID
+
+Deployment publishes Mobile/www and replaces the selected project's Firestore
+rules. Use the printed HTTPS URL on the phone and PC. Allow location permission.
+Only share the link when ready. The page is public. Signed-in users can see
+all host listings and their coordinates. No host identity verification is included.
+For a larger deployment review moderation, abuse controls, data retention,
+database costs and map-provider limits before opening registration.
+
+4. Test a booking
+Use separate browser profiles or devices. Sign up with different emails.
+As host, tap your site on the map, choose List a charger, check the coordinates
+and publish. Use only a site you have permission to share. Pause it in Host
+to prevent new requests. As driver search that area and choose Bookable only.
+Select the host listing and Request charge. The host accepts in Host. The
+driver starts from Bookings. Either participant can complete an active session.
+Pending requests do not lock a charger. Accepting locks one charger until
+cancellation or completion. Other pending requests must be declined or cancelled
+manually. Time is a requested duration, not automatic expiry or advance scheduling.
+
+5. Other files
+Demo contains the previous offline Windows demo with sample stations and credits.
+iOS contains the previous SwiftUI project for separate development in Xcode.
+Use the HTTPS version on iPhone for the same live data as Windows and Android.
+Mobile/START.txt covers optional Capacitor builds. No signed binaries are included.
+Run node test.cjs for simulated search and booking tests. emulator_test.py uses
+a local Firestore emulator on 127.0.0.1 port 8085 with project demo-scarface
+and the supplied rules. These tests do not connect to a live Firebase project.
+
+Credits
+Original iOS project by Keyur Savalia (2026).
+Leaflet 1.9.4 including its license is in Mobile/www/vendor.
+Map and directory data © OpenStreetMap contributors, ODbL.
+https://www.openstreetmap.org/copyright
+https://operations.osmfoundation.org/policies/tiles/
+https://firebase.google.com/docs/web/setup

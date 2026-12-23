@@ -1,0 +1,13 @@
+Scarface EV | Native SwiftUI source
+Based on the uploaded iOS project by Keyur Savalia.
+Open ScarfaceEV.xcodeproj on a Mac in Xcode with the iOS 26.2 SDK or later.
+The project specifies iOS 26.2 as minimum. Use a matching simulator or newer.
+Choose a unique bundle identifier and your own signing team for a device.
+Register the same ID in your Firebase project. Enable email/password authentication,
+Firestore and Storage. Add GoogleService-Info.plist to the inner ScarfaceEV source folder.
+Check target membership and ensure the file is copied into the app bundle once.
+Resolve Swift packages, choose a simulator and press Run.
+Use a test Firebase project. Review access rules before using real data.
+This copy moves Firebase initialization before authentication, removes the
+original signing team and corrects the orientation spelling and bundle ID setting.
+No Firebase configuration, signing credentials or compiled app included.

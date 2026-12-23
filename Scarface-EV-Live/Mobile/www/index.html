@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scarface EV • Find charging</title>
+<link rel="icon" type="image/png" href="brand-mark.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/leaflet.js"></script>
+<script defer src="firebase-config.js"></script>
+<script defer src="app.js"></script>
+</head><body>
+<header><strong><img class="brand-mark" src="brand-mark.png" alt=""> Scarface EV</strong><nav><button data-page="explore" class="on">Explore</button><button data-page="trips">Bookings</button><button data-page="host">Host</button></nav><button id="account">Sign in</button></header>
+<main>
+<div id="notice" role="status"></div>
+<section id="explore">
+<h1>Find a charger</h1>
+<div class="row"><button id="gps" class="primary">◎ My location</button>
+<select id="city" aria-label="Select city"><option value="">Choose a city</option></select>
+<select id="radius" aria-label="Search radius"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="20">20 km</option></select>
+<button id="search">Search this area</button>
+<button id="register">List a charger</button></div>
+<p id="position"></p>
+<p id="search-position"></p>
+<div class="layout"><aside>
+<input id="filter" type="search" placeholder="Station, connector or address" aria-label="Filter stations">
+<div class="row"><label><input id="only" type="checkbox"> Bookable only</label><b id="count"></b></div>
+<p id="result" role="status"></p><div id="stations"></div>
+</aside><div id="map" aria-label="Charging map"></div></div>
+<p>Allow location access to center the map on you and find nearby chargers. The blue dot is your GPS location and stays separate from the search area. Panning or selecting a point changes the search area, not your GPS location. Registered chargers appear as map markers; the nearby list and public directory use your selected radius.</p>
+</section>
+<section id="trips" hidden><h1>Bookings</h1><div id="jobs"></div></section>
+<section id="host" hidden><div class="row"><h1>Host dashboard</h1><button id="add" class="primary">Add charger</button></div><h2>Incoming requests and sessions</h2><div id="incoming"></div><h2>Your chargers</h2><div id="mine"></div></section>
+<footer>Station data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Overpass. Confirm access and availability with the operator. Only registered Scarface EV hosts can accept a request.</footer>
+</main>
+<dialog><div class="row"><h2 id="heading"></h2><button id="close" aria-label="Close">✕</button></div><div id="body"></div><p id="error" role="alert"></p></dialog>
+</body></html>
