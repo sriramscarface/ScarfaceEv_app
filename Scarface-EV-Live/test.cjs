@@ -2,7 +2,7 @@ const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('nod
 const src=fs.readFileSync(__dirname+'/Mobile/www/app.js','utf8');
 const nodes={},get=id=>nodes[id]??={value:id==='radius'?'5':'',add(){},append(){},replaceChildren(){}};
 const testState={fetchCount:0};
-const context={document:{querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{isSecureContext:true},L:null,navigator:{geolocation:{
+const context={document:{querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{isSecureContext:true,scrollTo(){}},L:null,navigator:{geolocation:{
  watchPosition(success){testState.locationSuccess=success;return 17},clearWatch(id){testState.clearedWatch=id}
 }},confirm:()=>true,Option:class{},AbortController,URLSearchParams,setTimeout,clearTimeout,assert,testState,fetch:async(url,opt)=>{
  testState.fetchCount++;
@@ -11,6 +11,10 @@ const context={document:{querySelector:get,getElementById:get,querySelectorAll:(
 }};
 vm.runInNewContext(src+'\n'+`(async()=>{
  await nearby();
+ for(const email of ['sriram@scarfaceev.com','hasith@scarfaceev.com','vinaykumarpatel1126@gmail.com'])
+  assert.equal(isHostUser({email,emailVerified:true}),true);
+ assert.equal(isHostUser({email:'sriram@scarfaceev.com',emailVerified:false}),false);
+ assert.equal(isHostUser({email:'customer@example.com',emailVerified:true}),false);
  assert.equal(directory[0].name,'A');
  assert.equal(km(directory[0]),0);
  assert.equal(openForBooking(directory[0]),false);
@@ -30,6 +34,8 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  await assert.rejects(act('b','accepted'),/reserved/);
  user={uid:'D'};await act('a','active');await act('a','completed');assert.equal(docs.s.lock,'');
  user={uid:'H'};await act('b','accepted');await act('b','cancelled');assert.equal(docs.s.lock,'');
+ user={uid:'D',emailVerified:false};
+ navigate('explore');
  const mapLayers={items:[],clearLayers(){this.items=[]}};
  L={circleMarker:(coords,options)=>({coords,options,addTo(target){if(target.items)target.items.push(this);return this},bindTooltip(){return this},on(){return this},remove(){}}),latLngBounds:points=>points};
  markers=mapLayers;map={setView(){},getZoom(){return 12},fitBounds(bounds){this.bounds=bounds}};

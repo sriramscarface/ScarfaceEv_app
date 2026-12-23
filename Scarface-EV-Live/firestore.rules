@@ -3,6 +3,14 @@ service cloud.firestore {
  match /databases/{database}/documents {
   function signed() { return request.auth != null; }
   function uid() { return request.auth.uid; }
+  function host() {
+   return signed() && request.auth.token.get('email_verified', false)==true
+    && request.auth.token.get('email', '') in [
+     'sriram@scarfaceev.com',
+     'hasith@scarfaceev.com',
+     'vinaykumarpatel1126@gmail.com'
+    ];
+  }
   function station(id) { return /databases/$(database)/documents/evStations/$(id); }
   function booking(id) { return /databases/$(database)/documents/evBookings/$(id); }
   function validId(id) { return id is string && id.matches('[a-zA-Z0-9]{20}'); }
@@ -10,7 +18,7 @@ service cloud.firestore {
   function acquiring(id,s,bid) {
    let before=get(booking(bid)).data;
    let after=getAfter(booking(bid)).data;
-   return s.enabled && s.lock=='' && before.station==id && before.host==uid()
+   return host() && s.enabled && s.lock=='' && before.station==id && before.host==uid()
     && before.state=='pending' && after.state=='accepted';
   }
   function releasing(id,s) {
@@ -21,7 +29,7 @@ service cloud.firestore {
   }
   match /evStations/{id} {
    allow read: if signed();
-   allow create: if signed() && validId(id)
+   allow create: if host() && validId(id)
     && request.resource.data.keys().hasOnly(['name','address','connector','lat','lon','enabled','owner','lock'])
     && request.resource.data.owner==uid() && request.resource.data.enabled==true && request.resource.data.lock==''
     && text(request.resource.data.name,70) && text(request.resource.data.address,160)
@@ -29,7 +37,7 @@ service cloud.firestore {
     && request.resource.data.lat is number && request.resource.data.lat>=-85 && request.resource.data.lat<=85
     && request.resource.data.lon is number && request.resource.data.lon>=-180 && request.resource.data.lon<=180;
    allow update: if signed() && (
-    (resource.data.owner==uid() && resource.data.lock=='' && request.resource.data.enabled is bool
+    (host() && resource.data.owner==uid() && resource.data.lock=='' && request.resource.data.enabled is bool
      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['enabled']))
     || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lock']) && (
      (resource.data.owner==uid() && validId(request.resource.data.lock) && acquiring(id,resource.data,request.resource.data.lock))
@@ -47,7 +55,7 @@ service cloud.firestore {
    let s=get(station(b.station)).data;
    let a=getAfter(station(b.station)).data;
    return (b.state=='pending' && n=='cancelled')
-    || (b.state=='pending' && n=='accepted' && b.host==uid() && s.enabled && s.lock=='' && a.lock==id)
+    || (b.state=='pending' && n=='accepted' && host() && b.host==uid() && s.enabled && s.lock=='' && a.lock==id)
     || (b.state=='accepted' && n=='active' && b.driver==uid() && s.lock==id && a.lock==id)
     || (s.lock==id && a.lock=='' && ((b.state=='accepted' && n=='cancelled') || (b.state=='active' && n=='completed')));
   }

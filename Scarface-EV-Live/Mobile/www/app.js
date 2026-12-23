@@ -1,13 +1,24 @@
 'use strict';
 const $=id=>document.getElementById(id), dialog=document.querySelector('dialog');
 const cities={Hyderabad:[17.385,78.4867],Bengaluru:[12.9716,77.5946],Chennai:[13.0827,80.2707],Mumbai:[19.076,72.8777],Delhi:[28.6139,77.209],Pune:[18.5204,73.8567],Vijayawada:[16.5062,80.648],Visakhapatnam:[17.6868,83.2185],Ahmedabad:[23.0225,72.5714],Kolkata:[22.5726,88.3639],Kochi:[9.9312,76.2673]};
+const hostEmails=new Set(['sriram@scarfaceev.com','hasith@scarfaceev.com','vinaykumarpatel1126@gmail.com']);
 let centre=cities.Hyderabad, directory=[],hosts=[],requests=[],received=[],markers,map,locationMarker,currentLocation,controller;
 let locationWatchId=null,hasLocationFix=false,hostSnapshotLoaded=false,hostIds=new Set(),mapInitialized=false;
 let manualSearchCentre=false;
 let auth,db,api,user,authAPI,subscriptions=[],page='explore';
-let confirmationResult,recaptchaVerifier,otpInterval=null,pendingDisplayName='';
+let confirmationResult,recaptchaVerifier,otpInterval=null,pendingDisplayName='',pendingContactEmail='';
 const config=window.SCARFACE_FIREBASE;
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function isHostEmail(email){return hostEmails.has(String(email||'').trim().toLowerCase())}
+function isHostUser(u=user){return Boolean(u?.emailVerified&&isHostEmail(u.email))}
+function showRoleDashboard(u){
+ const admin=isHostUser(u);
+ document.querySelector('[data-page="customer"]').hidden=admin;
+ document.querySelector('[data-page="host"]').hidden=!admin;
+ $('register').hidden=!admin;
+ $('add').hidden=!admin;
+ navigate(admin?'host':'customer');
+}
 const report=e=>{
  const target=dialog.open?$('error'):(!$('auth-screen').hidden?$('auth-error'):$('notice'));
  if($('auth-status'))$('auth-status').textContent='';
@@ -20,13 +31,23 @@ function modal(title,content){
 }
 $('close').onclick=()=>dialog.close();
 function navigate(p){
+ if(!user){account();return}
+ if(p==='host'&&!isHostUser())p='customer';
+ if(p==='customer'&&isHostUser())p='host';
  page=p;
- for(const id of ['explore','host','trips'])$(id).hidden=p!==id;
+ for(const id of ['customer','explore','host','trips'])$(id).hidden=p!==id;
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
- if(p==='explore'){map?.invalidateSize();if(!hasLocationFix)fitAllStations()}else if(!user)account();
+ if(p==='explore'){
+  setupMap();map?.invalidateSize();
+  nearby();
+  if(locationWatchId===null)startLocationTracking();
+  if(!hasLocationFix)fitAllStations();
+ }
  window.scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
+$('customer-explore').onclick=()=>navigate('explore');
+$('customer-bookings').onclick=()=>navigate('trips');
 function km(c){
  const r=Math.PI/180,[a,b]=centre;
  const h=Math.sin((a-c.lat)*r/2)**2+Math.cos(a*r)*Math.cos(c.lat*r)*Math.sin((b-c.lon)*r/2)**2;
@@ -202,6 +223,7 @@ function clearRecaptcha(){
 }
 function showPhoneLogin(){
  const name=$('full-name').value.trim();
+ const email=$('email-address').value.trim().toLowerCase();
  if(!name||!$('email-address').validity.valid){
   $('auth-error').textContent='Enter your full name and a valid email address to continue.';
   return;
@@ -211,6 +233,8 @@ function showPhoneLogin(){
   return;
  }
  pendingDisplayName=name;
+ pendingContactEmail=email;
+ updateWelcomeHeading();
  $('auth-error').textContent='';$('auth-status').textContent='';
  $('profile-details').hidden=true;$('phone-auth').hidden=false;
  $('phone-number').focus();
@@ -247,7 +271,7 @@ function setupAuthForms(){
   $('phone-login').reset();$('otp-login').reset();
   $('phone-login').hidden=false;$('otp-login').hidden=true;
   $('resend-otp').disabled=true;$('resend-otp').textContent='Resend code in 30s';
-  $('phone-auth').hidden=true;$('profile-details').hidden=false;
+  $('phone-auth').hidden=true;$('profile-details').hidden=false;$('auth-title').textContent='Welcome';
   $('use-phone').focus();
  };
  const updateContinueState=()=>{
@@ -268,13 +292,30 @@ function setupAuthForms(){
   const code=String(new FormData(e.target).get('code')).trim();
   const credential=await confirmationResult.confirm(code);
   if(pendingDisplayName)await authAPI.updateProfile(credential.user,{displayName:pendingDisplayName});
+   const email=pendingContactEmail;
+   if(isHostEmail(email)&&!(credential.user.emailVerified&&String(credential.user.email||'').toLowerCase()===email)){
+    $('auth-status').textContent='Sending an email verification link…';
+    await authAPI.verifyBeforeUpdateEmail(credential.user,email,{
+     url:window.location.origin+window.location.pathname,
+     handleCodeInApp:true
+    });
+    $('notice').textContent=`Phone verified. Confirm the link sent to ${email} to enable host access.`;
+   }
   pendingDisplayName='';
+   pendingContactEmail='';
+   $('auth-status').textContent='';
   clearInterval(otpInterval);otpInterval=null;
  });
  $('resend-otp').onclick=run(async()=>{
   $('auth-error').textContent='';
   await sendPhoneCode($('phone-number').value);
  });
+}
+function updateWelcomeHeading(){
+ const input=$('email-address');
+ $('auth-title').textContent=input.validity.valid
+  ?isHostEmail(input.value)?'Welcome to admin dashboard':'Welcome to customer dashboard'
+  :'Welcome';
 }
 function account(){
  if(!user){$('auth-screen').hidden=false;return}
@@ -284,6 +325,7 @@ function account(){
 $('account').onclick=account;
 function addStation(){
  if(!user)return account();
+ if(!isHostUser()){report(Error('Only verified host accounts can list a charger.'));return}
  modal('List your charger',`<p>First select the exact site on Explore. The coordinates and details below will be visible to signed-in users. Only list a charger you control.</p><form id="listing">
  <label>Station name<input name="name" maxlength="70" required></label>
  <label>Public address<input name="address" maxlength="160" required></label>
@@ -348,6 +390,22 @@ async function connect(){
  if(!window.isSecureContext){$('auth-config-warning').textContent='Sign-in requires HTTPS or localhost.';$('auth-config-warning').hidden=false;return}
  const [core,a,f]=await Promise.all(['app','auth','firestore'].map(name=>import(`https://www.gstatic.com/firebasejs/11.10.0/firebase-${name}.js`)));
  const app=core.initializeApp(config);api=f;authAPI=a;auth=a.getAuth(app);db=f.getFirestore(app);
+ await auth.authStateReady();
+ let emailVerifiedOnReturn=false;
+ const actionParams=new URLSearchParams(window.location.search);
+ if(actionParams.get('mode')==='verifyAndChangeEmail'){
+  const code=actionParams.get('oobCode');
+  if(!code)throw Error('The email verification link is incomplete.');
+  await a.applyActionCode(auth,code);
+  if(auth.currentUser){
+   await a.reload(auth.currentUser);
+   await a.getIdToken(auth.currentUser,true);
+   user=auth.currentUser;
+  }
+  window.history.replaceState({},document.title,window.location.pathname);
+  emailVerifiedOnReturn=true;
+ }
+ if(emailVerifiedOnReturn&&!auth.currentUser)$('auth-status').textContent='Email verified. Continue with your mobile number to sign in.';
  a.onAuthStateChanged(auth,u=>{
   subscriptions.forEach(stop=>stop());subscriptions=[];hosts=[];requests=[];received=[];user=u;
   $('auth-screen').hidden=Boolean(u);document.querySelector('header').hidden=!u;document.querySelector('main').hidden=!u;
@@ -355,7 +413,9 @@ async function connect(){
   $('notice').textContent='';
   if(u){
    clearInterval(otpInterval);otpInterval=null;confirmationResult=null;clearRecaptcha();
-   setupMap();map?.invalidateSize();nearby();startLocationTracking();
+   showRoleDashboard(u);
+   if(emailVerifiedOnReturn&&isHostUser(u))$('notice').textContent='Email verified. Host access is enabled.';
+   else if(isHostEmail(pendingContactEmail)&&!isHostUser(u))$('notice').textContent=`Verify the link sent to ${pendingContactEmail} to enable host access.`;
   }else stopLocationTracking();
   panels();showStations();
   if(!u)return;
