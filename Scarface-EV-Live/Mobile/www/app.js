@@ -6,17 +6,20 @@ let centre=cities.Hyderabad, directory=[],hosts=[],requests=[],received=[],marke
 let locationWatchId=null,hasLocationFix=false,hostSnapshotLoaded=false,hostIds=new Set(),mapInitialized=false;
 let manualSearchCentre=false;
 let auth,db,api,user,authAPI,subscriptions=[],page='explore';
-let confirmationResult,recaptchaVerifier,otpInterval=null,pendingDisplayName='',pendingContactEmail='';
+let demoMode=false;
+const pendingSignInEmailKey='scarfaceSignInEmail';
+const pendingSignInNameKey='scarfaceSignInName';
 const config=window.SCARFACE_FIREBASE;
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function localPreviewAvailable(){return ['localhost','127.0.0.1'].includes(window.location.hostname)}
 function isHostEmail(email){return hostEmails.has(String(email||'').trim().toLowerCase())}
-function isHostUser(u=user){return Boolean(u?.emailVerified&&isHostEmail(u.email))}
+function isHostUser(u=user){return Boolean((u?.emailVerified||demoMode)&&isHostEmail(u?.email))}
 function showRoleDashboard(u){
  const admin=isHostUser(u);
  document.querySelector('[data-page="customer"]').hidden=admin;
  document.querySelector('[data-page="host"]').hidden=!admin;
- $('register').hidden=!admin;
- $('add').hidden=!admin;
+ $('register').hidden=!admin||demoMode;
+ $('add').hidden=!admin||demoMode;
  navigate(admin?'host':'customer');
 }
 const report=e=>{
@@ -209,6 +212,7 @@ function details(c){
  modal(c.name,`<span class="pill">${stationStatus(c)}</span><p>${esc(c.address)}<br>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}</p><b>${esc(c.connector)}</b><p>${esc(c.info)}</p>${directions}
  ${!c.id?'<p>This is a public directory listing. Verify compatibility, access and operating hours before travelling.</p>':openForBooking(c)?'<label>Requested time now <select id="duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option></select></label><p>Host approval required. No payment is taken.</p><button id="request" class="primary">Request charge</button>':''}`);
  if($('request'))$('request').onclick=run(async()=>{
+  if(demoMode)throw Error('Local demo preview only. Sign in with an email link to request a charger.');
   if(!user)return account();
   const minutes=+$('duration').value;
   $('request').disabled=true;
@@ -218,97 +222,58 @@ function details(c){
   }finally{if($('request'))$('request').disabled=false}
  });
 }
-function clearRecaptcha(){
- if(recaptchaVerifier){recaptchaVerifier.clear();recaptchaVerifier=null}
-}
-function showPhoneLogin(){
- const name=$('full-name').value.trim();
+async function sendEmailSignInLink(){
  const email=$('email-address').value.trim().toLowerCase();
- if(!name||!$('email-address').validity.valid){
-  $('auth-error').textContent='Enter your full name and a valid email address to continue.';
-  return;
- }
+ const name=$('full-name').value.trim();
+ if(!$('email-address').validity.valid)throw Error('Enter a valid email address.');
  if(!auth||!authAPI){
-  $('auth-error').textContent='Sign-in is still connecting. Wait a moment and try again.';
-  return;
+  throw Error('Sign-in is still connecting. Wait a moment and try again.');
  }
- pendingDisplayName=name;
- pendingContactEmail=email;
- updateWelcomeHeading();
- $('auth-error').textContent='';$('auth-status').textContent='';
- $('profile-details').hidden=true;$('phone-auth').hidden=false;
- $('phone-number').focus();
+ $('auth-error').textContent='';$('auth-status').textContent='Sending sign-in link…';
+ window.localStorage.setItem(pendingSignInEmailKey,email);
+ if(name)window.localStorage.setItem(pendingSignInNameKey,name);
+ else window.localStorage.removeItem(pendingSignInNameKey);
+ await authAPI.sendSignInLinkToEmail(auth,email,{
+  url:window.location.origin+window.location.pathname,
+  handleCodeInApp:true
+ });
+ $('auth-status').textContent=`Check your inbox for a secure sign-in link sent to ${email}.`;
 }
-function startResendCountdown(){
- clearInterval(otpInterval);
- let remaining=30;
- const button=$('resend-otp');
- const update=()=>{
-  button.disabled=remaining>0;
-  button.textContent=remaining>0?`Resend code in ${remaining}s`:'Resend code';
-  if(remaining>0)remaining--;
-  else{clearInterval(otpInterval);otpInterval=null}
- };
- update();otpInterval=setInterval(update,1000);
-}
-async function sendPhoneCode(phone){
- const digits=String(phone).replace(/\D/g,'');
- if(!/^[6-9]\d{9}$/.test(digits))throw Error('Enter a valid 10-digit Indian mobile number.');
- const normalized='+91'+digits;
- clearRecaptcha();
- recaptchaVerifier=new authAPI.RecaptchaVerifier(auth,'recaptcha-container',{size:'invisible'});
- $('auth-status').textContent='Sending OTP…';
- confirmationResult=await authAPI.signInWithPhoneNumber(auth,normalized,recaptchaVerifier);
- $('phone-number').value=normalized;
- $('phone-login').hidden=true;$('otp-login').hidden=false;
- $('auth-status').textContent='OTP sent. It may take up to 30 seconds to arrive.';
- startResendCountdown();
+function startLocalDashboardPreview(){
+ const email=$('email-address').value.trim().toLowerCase();
+ if(!$('email-address').validity.valid)throw Error('Enter a valid email address.');
+ demoMode=true;
+ subscriptions.forEach(stop=>stop());subscriptions=[];
+ controller?.abort();hosts=[];requests=[];received=[];directory=[];
+ user={uid:'local-demo',email,emailVerified:false,displayName:$('full-name').value.trim()||email};
+ $('auth-screen').hidden=true;
+ document.querySelector('header').hidden=false;
+ document.querySelector('main').hidden=false;
+ $('account').textContent=user.displayName;
+ $('notice').textContent='Local demo preview only. Firebase data and actions are disabled.';
+ showRoleDashboard(user);
+ panels();showStations();
 }
 function setupAuthForms(){
- $('back-to-profile').onclick=()=>{
-  $('auth-error').textContent='';$('auth-status').textContent='';
-  clearInterval(otpInterval);otpInterval=null;confirmationResult=null;clearRecaptcha();
-  $('phone-login').reset();$('otp-login').reset();
-  $('phone-login').hidden=false;$('otp-login').hidden=true;
-  $('resend-otp').disabled=true;$('resend-otp').textContent='Resend code in 30s';
-  $('phone-auth').hidden=true;$('profile-details').hidden=false;$('auth-title').textContent='Welcome';
-  $('use-phone').focus();
- };
+ if(localPreviewAvailable()){
+  $('auth-description').textContent='Local demo: enter an email to open a dashboard. No Firebase data is changed.';
+  $('send-link').textContent='Continue to dashboard';
+ }
  const updateContinueState=()=>{
-  $('use-phone').disabled=!$('full-name').value.trim()||!$('email-address').validity.valid;
+  $('send-link').disabled=!$('email-address').validity.valid;
   $('auth-error').textContent='';
+  updateWelcomeHeading();
  };
  $('full-name').oninput=$('full-name').onchange=updateContinueState;
  $('email-address').oninput=$('email-address').onchange=updateContinueState;
- $('use-phone').onclick=showPhoneLogin;
- $('phone-login').onsubmit=run(async e=>{
-  const button=$('phone-login').querySelector('[type="submit"]');
+ $('email-login').onsubmit=run(async e=>{
+  const button=$('send-link');
   button.disabled=true;
-  try{await sendPhoneCode(new FormData(e.target).get('phone'))}
+  try{
+   if(localPreviewAvailable())startLocalDashboardPreview();
+   else await sendEmailSignInLink();
+  }
   finally{button.disabled=false}
- });
- $('otp-login').onsubmit=run(async e=>{
-  if(!confirmationResult)throw Error('Request a new OTP before verifying.');
-  const code=String(new FormData(e.target).get('code')).trim();
-  const credential=await confirmationResult.confirm(code);
-  if(pendingDisplayName)await authAPI.updateProfile(credential.user,{displayName:pendingDisplayName});
-   const email=pendingContactEmail;
-   if(isHostEmail(email)&&!(credential.user.emailVerified&&String(credential.user.email||'').toLowerCase()===email)){
-    $('auth-status').textContent='Sending an email verification link…';
-    await authAPI.verifyBeforeUpdateEmail(credential.user,email,{
-     url:window.location.origin+window.location.pathname,
-     handleCodeInApp:true
-    });
-    $('notice').textContent=`Phone verified. Confirm the link sent to ${email} to enable host access.`;
-   }
-  pendingDisplayName='';
-   pendingContactEmail='';
-   $('auth-status').textContent='';
-  clearInterval(otpInterval);otpInterval=null;
- });
- $('resend-otp').onclick=run(async()=>{
-  $('auth-error').textContent='';
-  await sendPhoneCode($('phone-number').value);
  });
 }
 function updateWelcomeHeading(){
@@ -319,11 +284,16 @@ function updateWelcomeHeading(){
 }
 function account(){
  if(!user){$('auth-screen').hidden=false;return}
+ if(demoMode){
+  modal('Local demo preview','<p>This preview is not signed in and cannot read or change Firebase data. Reload the page to exit.</p>');
+  return;
+ }
  modal('Your account',`<p>${esc(user.displayName||user.email||user.phoneNumber||'Signed in')}</p><button id="logout">Sign out</button>`);
  $('logout').onclick=run(async()=>{await authAPI.signOut(auth);dialog.close();navigate('explore')});
 }
 $('account').onclick=account;
 function addStation(){
+ if(demoMode){report(Error('Local demo preview only. Sign in with an email link to publish a charger.'));return}
  if(!user)return account();
  if(!isHostUser()){report(Error('Only verified host accounts can list a charger.'));return}
  modal('List your charger',`<p>First select the exact site on Explore. The coordinates and details below will be visible to signed-in users. Only list a charger you control.</p><form id="listing">
@@ -345,6 +315,7 @@ function actions(state,hosting){
  return state==='active'?['completed']:[];
 }
 async function change(b,next){
+ if(demoMode)throw Error('Local demo preview only. Sign in with an email link to change bookings.');
  const ref=api.doc(db,'evBookings',b.id),site=api.doc(db,'evStations',b.station);
  await api.runTransaction(db,async tx=>{
   const booking=(await tx.get(ref)).data(),station=(await tx.get(site)).data();
@@ -370,7 +341,10 @@ function panels(){
    const card=document.createElement('article');target.append(card);
    if(id==='mine'){
     card.innerHTML=`<h3>${esc(b.name)}</h3><p>${esc(b.address)} · ${esc(b.connector)} · ${b.lock?'Reserved':b.enabled?'Open':'Paused'}</p>`;
-    if(!b.lock)button(card,b.enabled?'Pause':'Reopen',()=>api.updateDoc(api.doc(db,'evStations',b.id),{enabled:!b.enabled}));
+    if(!b.lock)button(card,b.enabled?'Pause':'Reopen',()=>{
+     if(demoMode)throw Error('Local demo preview only. Sign in with an email link to change chargers.');
+     return api.updateDoc(api.doc(db,'evStations',b.id),{enabled:!b.enabled});
+    });
    }else{
     const c=hosts.find(s=>s.id===b.station);
     card.innerHTML=`<h3>${esc(c?.name||'Charging request')}</h3><span class="pill">${esc(b.state)}</span><p>${b.minutes} min · ${esc(b.created?.toDate().toLocaleString()||'Sending…')} · Ref ${esc(b.id.slice(0,6))}</p><div class="row"></div>`;
@@ -386,11 +360,28 @@ function panels(){
 }
 async function connect(){
  panels();
- if(!config){$('auth-config-warning').textContent='Connect Firebase before signing in. Add the web configuration in Mobile/www/firebase-config.js.';$('auth-config-warning').hidden=false;return}
+ if(!config){
+  if(!localPreviewAvailable()){
+   $('auth-config-warning').textContent='Connect Firebase before signing in. Add the web configuration in Mobile/www/firebase-config.js.';
+   $('auth-config-warning').hidden=false;
+  }
+  return;
+ }
  if(!window.isSecureContext){$('auth-config-warning').textContent='Sign-in requires HTTPS or localhost.';$('auth-config-warning').hidden=false;return}
  const [core,a,f]=await Promise.all(['app','auth','firestore'].map(name=>import(`https://www.gstatic.com/firebasejs/11.10.0/firebase-${name}.js`)));
  const app=core.initializeApp(config);api=f;authAPI=a;auth=a.getAuth(app);db=f.getFirestore(app);
  await auth.authStateReady();
+ if(a.isSignInWithEmailLink(auth,window.location.href)){
+  let email=window.localStorage.getItem(pendingSignInEmailKey);
+  if(!email)email=window.prompt('Confirm the email address that received this sign-in link.');
+  if(!email)throw Error('Enter the email address that received the sign-in link to continue.');
+  const credential=await a.signInWithEmailLink(auth,email.trim().toLowerCase(),window.location.href);
+  const displayName=window.localStorage.getItem(pendingSignInNameKey);
+  if(displayName&&!credential.user.displayName)await a.updateProfile(credential.user,{displayName});
+  window.localStorage.removeItem(pendingSignInEmailKey);
+  window.localStorage.removeItem(pendingSignInNameKey);
+  window.history.replaceState({},document.title,window.location.pathname);
+ }
  let emailVerifiedOnReturn=false;
  const actionParams=new URLSearchParams(window.location.search);
  if(actionParams.get('mode')==='verifyAndChangeEmail'){
@@ -405,17 +396,16 @@ async function connect(){
   window.history.replaceState({},document.title,window.location.pathname);
   emailVerifiedOnReturn=true;
  }
- if(emailVerifiedOnReturn&&!auth.currentUser)$('auth-status').textContent='Email verified. Continue with your mobile number to sign in.';
+ if(emailVerifiedOnReturn&&!auth.currentUser)$('auth-status').textContent='Email verified. Enter your email to sign in.';
  a.onAuthStateChanged(auth,u=>{
+  if(demoMode)return;
   subscriptions.forEach(stop=>stop());subscriptions=[];hosts=[];requests=[];received=[];user=u;
   $('auth-screen').hidden=Boolean(u);document.querySelector('header').hidden=!u;document.querySelector('main').hidden=!u;
-  $('account').textContent=u?(u.displayName||u.email||u.phoneNumber||'Account'):'Sign in';
+  $('account').textContent=u?(u.displayName||u.email||'Account'):'Sign in';
   $('notice').textContent='';
   if(u){
-   clearInterval(otpInterval);otpInterval=null;confirmationResult=null;clearRecaptcha();
    showRoleDashboard(u);
    if(emailVerifiedOnReturn&&isHostUser(u))$('notice').textContent='Email verified. Host access is enabled.';
-   else if(isHostEmail(pendingContactEmail)&&!isHostUser(u))$('notice').textContent=`Verify the link sent to ${pendingContactEmail} to enable host access.`;
   }else stopLocationTracking();
   panels();showStations();
   if(!u)return;

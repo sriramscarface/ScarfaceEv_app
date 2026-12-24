@@ -1,8 +1,13 @@
 const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('node:fs')
 const src=fs.readFileSync(__dirname+'/Mobile/www/app.js','utf8');
+const authHtml=fs.readFileSync(__dirname+'/Mobile/www/index.html','utf8');
+assert.doesNotMatch(authHtml,/phone-auth|phone-login|otp-login|Login with mobile number/);
 const nodes={},get=id=>nodes[id]??={value:id==='radius'?'5':'',add(){},append(){},replaceChildren(){}};
 const testState={fetchCount:0};
-const context={document:{querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{isSecureContext:true,scrollTo(){}},L:null,navigator:{geolocation:{
+const storedValues=new Map();
+const context={document:{querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{isSecureContext:true,scrollTo(){},location:{origin:'http://localhost:5180',pathname:'/',hostname:'localhost'},localStorage:{
+ setItem:(key,value)=>storedValues.set(key,value),getItem:key=>storedValues.get(key)||null,removeItem:key=>storedValues.delete(key)
+}},L:null,storedValues,navigator:{geolocation:{
  watchPosition(success){testState.locationSuccess=success;return 17},clearWatch(id){testState.clearedWatch=id}
 }},confirm:()=>true,Option:class{},AbortController,URLSearchParams,setTimeout,clearTimeout,assert,testState,fetch:async(url,opt)=>{
  testState.fetchCount++;
@@ -11,13 +16,39 @@ const context={document:{querySelector:get,getElementById:get,querySelectorAll:(
 }};
 vm.runInNewContext(src+'\n'+`(async()=>{
  await nearby();
+ const foundStation=directory[0];
+ $('email-address').validity={valid:true};$('email-address').value='sriram@scarfaceev.com';$('email-address').oninput();
+ assert.equal($('auth-title').textContent,'Welcome to admin dashboard');
+ $('email-address').value='driver@example.com';$('email-address').oninput();
+ assert.equal($('auth-title').textContent,'Welcome to customer dashboard');
+ $('full-name').value='Test Driver';auth={};
+ authAPI={sendSignInLinkToEmail:async(authArg,email,settings)=>{
+  testState.emailLink={authArg,email,settings}
+ }};
+ await sendEmailSignInLink();
+ assert.equal(testState.emailLink.email,'driver@example.com');
+ assert.equal(testState.emailLink.settings.handleCodeInApp,true);
+ assert.equal(storedValues.get('scarfaceSignInName'),'Test Driver');
+ assert.match($('auth-status').textContent,/Check your inbox/);
+ $('email-address').value='sriram@scarfaceev.com';startLocalDashboardPreview();
+ assert.equal(demoMode,true);
+ assert.equal(page,'host');
+ assert.equal($('add').hidden,true,'local demo should not allow publishing');
+ $('email-address').value='driver@example.com';startLocalDashboardPreview();
+ assert.equal(page,'customer');
+ assert.equal($('register').hidden,true,'local demo should not allow publishing');
+ assert.match($('notice').textContent,/demo preview only/i);
+ addStation();
+ assert.match($('notice').textContent,/Local demo preview only/);
+ await assert.rejects(change({},'accepted'),/Local demo preview only/);
+ demoMode=false;user=null;
  for(const email of ['sriram@scarfaceev.com','hasith@scarfaceev.com','vinaykumarpatel1126@gmail.com'])
   assert.equal(isHostUser({email,emailVerified:true}),true);
  assert.equal(isHostUser({email:'sriram@scarfaceev.com',emailVerified:false}),false);
  assert.equal(isHostUser({email:'customer@example.com',emailVerified:true}),false);
- assert.equal(directory[0].name,'A');
- assert.equal(km(directory[0]),0);
- assert.equal(openForBooking(directory[0]),false);
+ assert.equal(foundStation.name,'A');
+ assert.equal(km(foundStation),0);
+ assert.equal(openForBooking(foundStation),false);
  const route=new URLSearchParams(directionsUrl([17.12345,78.54321],{lat:17.45678,lon:78.98765}).split('?')[1]);
  assert.equal(route.get('origin'),'17.12345,78.54321');
  assert.equal(route.get('destination'),'17.45678,78.98765');
