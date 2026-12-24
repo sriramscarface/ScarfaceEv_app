@@ -30,8 +30,9 @@ hours with the operator.
 Avoid installing these rules over another app. They only allow the two web
 collections evStations and evBookings. The native Swift app has a different schema.
 Open https://console.firebase.google.com/ and create a separate project.
-Under Authentication > Sign-in method enable Phone. Add localhost and your
-deployed site to Authorized domains. Create the default Cloud Firestore
+Under Authentication > Sign-in method enable Email/Password and turn on Email
+link (passwordless sign-in). Add localhost and your deployed site to Authorized
+domains. Create the default Cloud Firestore
 database in production mode. Under Project settings add a Web app (</>).
 Copy only the firebaseConfig object from the web SDK setup. In
 Mobile/www/firebase-config.js replace null with the object, keeping the assignment.
@@ -46,14 +47,14 @@ window.SCARFACE_FIREBASE = {
 
 Never paste private service account credentials into this file.
 For localhost testing open Firestore Database > Rules in the dedicated project.
-Replace the rules with firestore.rules and publish. Reload localhost. Sign-in
-starts with required name and email fields, followed by a 10-digit Indian mobile
-number (the +91 country code is fixed) and SMS OTP verification. The three
-allowlisted host emails are defined in both Mobile/www/app.js and firestore.rules.
-Host access requires verifying the email after phone sign-in; keep the two lists
-in sync and republish the rules when changing host accounts. All other accounts
-open the customer dashboard. Firebase applies its own SMS quotas and phone
-verification checks.
+Replace the rules with firestore.rules and publish. On localhost, entering an
+email opens a read-only demo dashboard; no Firebase data is available in demo
+mode. For live sign-in on your deployed HTTPS site, enter an email address (and
+optionally a name), then click the sign-in link Firebase sends. After verification, the
+three allowlisted host emails open the admin dashboard; other accounts open the
+customer dashboard. The host allowlist is defined in both Mobile/www/app.js and
+firestore.rules. Keep those lists in sync and republish the rules when changing
+host accounts. Entering an email alone does not sign in or grant host access.
 
 3. Use Android and iPhone GPS over HTTPS
 For map-only preview use the Wi-Fi address printed by the Windows launcher.
