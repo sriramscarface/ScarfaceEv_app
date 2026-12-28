@@ -24,7 +24,31 @@
 <p id="auth-config-warning" hidden>Sign-in is unavailable. Check the Firebase configuration and email-link sign-in settings.</p>
 </div>
 </section>
-<header hidden><strong><img class="brand-mark" src="brand-mark.png" alt=""> Scarface EV</strong><nav><button data-page="customer" hidden>Dashboard</button><button data-page="explore" class="on">Explore</button><button data-page="trips">Bookings</button><button data-page="host" hidden>Host</button></nav><button id="account">Sign in</button></header>
+<header id="app-header" hidden>
+<button id="menu-toggle" class="icon-button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="admin-sidebar" hidden>
+<span></span><span></span><span></span>
+</button>
+<div class="dashboard-title"><strong>Admin Dashboard</strong><small>Overview of all activities</small></div>
+<nav class="role-nav"><button data-page="customer" hidden>Dashboard</button><button data-page="explore" class="on">Explore</button><button data-page="trips">Bookings</button><button data-page="host" hidden>Host</button></nav>
+<button id="account" class="profile-button" aria-label="Open profile"><span>?</span><b>Admin</b><i>›</i></button>
+</header>
+<button id="menu-overlay" class="menu-overlay" aria-label="Close navigation menu" hidden></button>
+<aside id="admin-sidebar" hidden>
+<div class="sidebar-brand">
+<img class="brand-mark" src="brand-mark.png" alt="">
+<div><strong>SCARFACE</strong><small><b>EV</b> SOLUTIONS</small></div>
+</div>
+<p class="sidebar-label">WORKSPACE</p>
+<nav class="side-nav" aria-label="Admin navigation">
+<button class="side-link on" data-admin-page="dashboard"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.7l8.5 6.8v9a1.5 1.5 0 0 1-1.5 1.5h-14a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 21v-7h6v7"/></svg></span>Dashboard</button>
+<button class="side-link" data-admin-page="requests"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16"/><path d="M9 3h6v4H9zM8.5 12h7M8.5 16h7"/></svg></span>Service Requests</button>
+<button class="side-link" data-admin-page="stations"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v6M11 3v6M6 9h6v3a3 3 0 0 1-3 3v6M16 21V5a2 2 0 0 1 2-2h1v7h-3"/></svg></span>Station</button>
+<button class="side-link" data-admin-page="accounts"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 21v-1.5a6.5 6.5 0 0 1 13 0V21M19 7v7M15.5 10.5h7"/></svg></span>Admin Accounts</button>
+<button class="side-link" data-admin-page="settings"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9.7 3.6.5-1.1h3.6l.5 1.1.3 1.1 1.1.7 1.1-.2 1.2-.3 2.5 2.5-.3 1.2-.2 1.1.7 1.1 1.1.3v3.6l-1.1.5-1.1.3-.7 1.1.2 1.1.3 1.2-2.5 2.5-1.2-.3-1.1-.2-1.1.7-.3 1.1h-3.6l-.5-1.1-.3-1.1-1.1-.7-1.1.2-1.2.3-2.5-2.5.3-1.2.2-1.1-.7-1.1-1.1-.3v-3.6l1.1-.5 1.1-.3.7-1.1-.2-1.1-.3-1.2 2.5-2.5 1.2.3 1.1.2 1.1-.7z"/><circle cx="12" cy="13" r="3"/></svg></span>Settings</button>
+<button class="side-link" data-admin-page="profile"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-1.5a7.5 7.5 0 0 1 15 0V21"/></svg></span>Profile</button>
+</nav>
+<button id="admin-logout" class="side-logout"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6.5A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5H12"/></svg></span>Logout</button>
+</aside>
 <main hidden>
 <div id="notice" role="status"></div>
 <section id="customer" hidden>
@@ -49,7 +73,12 @@
 <p>Allow location access to center the map on you and find nearby chargers. The blue dot is your GPS location and stays separate from the search area. Panning or selecting a point changes the search area, not your GPS location. Registered chargers appear as map markers; the nearby list and public directory use your selected radius.</p>
 </section>
 <section id="trips" hidden><h1>Bookings</h1><div id="jobs"></div></section>
-<section id="host" hidden><div class="row"><h1>Welcome to admin dashboard</h1><button id="add" class="primary">Add charger</button></div><h2>Incoming requests and sessions</h2><div id="incoming"></div><h2>Your chargers</h2><div id="mine"></div></section>
+<section id="host" hidden>
+<section class="admin-section" id="service-requests-section">
+<div class="row"><div><p class="detail-eyebrow">WORKSPACE</p><h1>Customer Service Requests</h1></div><span id="request-count-badge" class="pill">0 requests</span></div>
+<div id="incoming"></div>
+</section>
+</section>
 <footer>Station data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Overpass. Confirm access and availability with the operator. Only registered Scarface EV hosts can accept a request.</footer>
 </main>
 <dialog><div class="row"><h2 id="heading"></h2><button id="close" aria-label="Close">✕</button></div><div id="body"></div><p id="error" role="alert"></p></dialog>
