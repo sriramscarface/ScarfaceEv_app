@@ -1,6 +1,5 @@
 import SwiftUI
 import Combine
-import FirebaseFirestore
 
 @MainActor
 class BookingViewModel: ObservableObject {
@@ -131,7 +130,7 @@ class BookingViewModel: ObservableObject {
     func listenToBookingStatus(bookingId: String) {
         bookingListener?.remove() // Remove any existing listener first
 
-        bookingListener = FirestoreService.shared.listenToBooking(id: bookingId) { [weak self] booking in
+        bookingListener = BackendDataService.shared.listenToBooking(id: bookingId) { [weak self] booking in
             guard let booking = booking else {
                 return
             }
@@ -163,7 +162,7 @@ class BookingViewModel: ObservableObject {
 
         Task {
             do {
-                try await FirestoreService.shared.updateUserCredits(
+                try await BackendDataService.shared.updateUserCredits(
                     userId: booking.driverId,
                     creditsChange: -creditsUsed
                 )

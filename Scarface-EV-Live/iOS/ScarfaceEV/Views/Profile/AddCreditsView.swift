@@ -203,13 +203,13 @@ struct AddCreditsView: View {
         Task {
             do {
                 // Add credits to user account
-                try await FirestoreService.shared.updateUserCredits(
+                try await BackendDataService.shared.updateUserCredits(
                     userId: userId,
                     creditsChange: credits
                 )
 
                 // Fetch updated user data to ensure real-time sync
-                let updatedUser = try await FirestoreService.shared.getUser(uid: userId)
+                let updatedUser = try await BackendDataService.shared.getUser(uid: userId)
 
                 await MainActor.run {
                     authService.currentUser = updatedUser

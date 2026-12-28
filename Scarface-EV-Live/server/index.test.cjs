@@ -1,0 +1,33 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { after, test } = require('node:test');
+const { app } = require('./index.cjs');
+
+const server = app.listen(0, '127.0.0.1');
+const ready = new Promise((resolve, reject) => {
+  server.once('listening', resolve);
+  server.once('error', reject);
+});
+
+after(async () => {
+  await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+});
+
+test('serves the OTP-enabled browser app', async () => {
+  await ready;
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(html, /Verification code/);
+  assert.doesNotMatch(html, /firebase-config/);
+});
+
+test('health endpoint reports database readiness explicitly', async () => {
+  await ready;
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/health`);
+  const body = await response.json();
+  assert.ok([200, 503].includes(response.status));
+  assert.equal(response.status === 200, body.ok === true);
+  if (response.status === 503) assert.match(body.error, /PostgreSQL is not configured/);
+});

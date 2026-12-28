@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseFirestore
 
 struct IncomingRequestView: View {
     let booking: Booking
@@ -217,7 +216,7 @@ struct IncomingRequestView: View {
     private func fetchDriverData() async {
         isLoadingDriver = true
         do {
-            let fetchedDriver = try await FirestoreService.shared.getUser(uid: booking.driverId)
+            let fetchedDriver = try await BackendDataService.shared.getUser(uid: booking.driverId)
             await MainActor.run {
                 self.driver = fetchedDriver
                 self.isLoadingDriver = false

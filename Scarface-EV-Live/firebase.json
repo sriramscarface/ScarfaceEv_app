@@ -1,4 +1,0 @@
-{
- "hosting":{"public":"Mobile/www","ignore":["**/.*","**/node_modules/**"],"headers":[{"source":"/firebase-config.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}]},
- "firestore":{"rules":"firestore.rules"}
-}

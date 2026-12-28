@@ -1,5 +1,5 @@
 const http=require('node:http'),os=require('node:os'),fs=require('node:fs'),path=require('node:path')
-const types={'/vendor/leaflet.js':'text/javascript','/vendor/leaflet.css':'text/css','/vendor/LICENSE':'text/plain','/index.html':'text/html','/app.js':'text/javascript','/firebase-config.js':'text/javascript','/style.css':'text/css','/brand-mark.png':'image/png'};
+const types={'/vendor/leaflet.js':'text/javascript','/vendor/leaflet.css':'text/css','/vendor/LICENSE':'text/plain','/index.html':'text/html','/app.js':'text/javascript','/style.css':'text/css','/brand-mark.png':'image/png'};
 http.createServer((req,res)=>{
  const file=req.url==='/'?'/index.html':req.url;
  if(!Object.hasOwn(types,file)){res.writeHead(404);return res.end()}

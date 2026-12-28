@@ -4,8 +4,9 @@ import Combine
 @MainActor
 class AuthViewModel: ObservableObject {
     @Published var email = ""
-    @Published var password = ""
     @Published var name = ""
+    @Published var code = ""
+    @Published var codeRequested = false
     @Published var isLoading = false
     @Published var errorMessage: String?
     
@@ -16,12 +17,12 @@ class AuthViewModel: ObservableObject {
     }
     
     var isFormValid: Bool {
-        !email.isEmpty && !password.isEmpty && password.count >= 6
+        email.contains("@") && (!codeRequested || code.count == 6)
     }
     
     func signUp() async {
         guard isFormValid else {
-            errorMessage = "Please fill all fields"
+            errorMessage = "Enter a valid email address or six-digit code."
             return
         }
         
@@ -29,11 +30,12 @@ class AuthViewModel: ObservableObject {
         errorMessage = nil
         
         do {
-            let user = try await authService.signUp(
-                email: email,
-                password: password,
-                name: name.isEmpty ? "User" : name
-            )
+            if codeRequested {
+                try await authService.verifyEmailOTP(email: email, code: code)
+            } else {
+                try await authService.requestEmailOTP(email: email, name: name)
+                codeRequested = true
+            }
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -42,20 +44,6 @@ class AuthViewModel: ObservableObject {
     }
     
     func signIn() async {
-        guard !email.isEmpty && !password.isEmpty else {
-            errorMessage = "Please enter email and password"
-            return
-        }
-        
-        isLoading = true
-        errorMessage = nil
-        
-        do {
-            try await authService.signIn(email: email, password: password)
-        } catch {
-            errorMessage = error.localizedDescription
-        }
-        
-        isLoading = false
+        await signUp()
     }
 }

@@ -1,8 +1,7 @@
 import Foundation
-import FirebaseFirestore
 
 struct Booking: Codable, Identifiable, Hashable {
-    @DocumentID var id: String?
+    var id: String?
     let chargerId: String
     let hostId: String
     let driverId: String
