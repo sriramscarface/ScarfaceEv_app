@@ -52,27 +52,54 @@
 <main hidden>
 <div id="notice" role="status"></div>
 <section id="customer" hidden>
-<h1>Welcome to customer dashboard</h1>
-<p>Find a nearby charger or review your booking requests.</p>
-<div class="row"><button id="customer-explore" class="primary">Find a charger</button><button id="customer-bookings">My bookings</button></div>
+<div class="customer-heading">
+  <div><p class="detail-eyebrow">CUSTOMER DASHBOARD</p><h1>Good <span id="day-period">day</span></h1><p id="customer-location">Use live GPS to find chargers near you.</p></div>
+  <button id="customer-profile-shortcut" class="profile-shortcut" aria-label="Open customer profile"><span id="customer-avatar">C</span></button>
+</div>
+<section class="customer-status-card">
+  <div><span class="status-dot"></span><small>Active booking</small><strong id="customer-active-status">No active booking</strong></div>
+  <button id="customer-view-booking">View bookings</button>
+</section>
+<div class="customer-quick-grid">
+  <button class="quick-card" data-customer-action="find"><span class="quick-icon">⌖</span><b>Find charger</b><small>Map and nearby stations</small></button>
+  <button class="quick-card" data-customer-action="wallet"><span class="quick-icon">₹</span><b>Wallet</b><small id="customer-wallet-value">₹0.00 available</small></button>
+  <button class="quick-card" data-customer-action="bookings"><span class="quick-icon">▦</span><b>Previous bookings</b><small>History and receipts</small></button>
+  <button class="quick-card" data-customer-action="profile"><span class="quick-icon">●</span><b>My profile</b><small>Vehicles and account</small></button>
+</div>
+<div class="customer-content-grid">
+  <section class="customer-panel"><div class="panel-heading"><div><p class="detail-eyebrow">RECOMMENDED</p><h2>Nearest stations</h2></div><button data-customer-action="find">View map</button></div><div id="customer-nearby"></div></section>
+  <section class="customer-panel"><div class="panel-heading"><div><p class="detail-eyebrow">QUICK LINKS</p><h2>Explore Scarface EV</h2></div></div><div class="customer-link-grid">
+    <button data-customer-action="support"><span>?</span><b>Help &amp; Support</b></button>
+    <button data-customer-action="about"><span>i</span><b>About Us</b></button>
+    <button data-customer-action="settings"><span>⚙</span><b>Settings</b></button>
+  </div></section>
+</div>
 </section>
 <section id="explore">
 <h1>Find a charger</h1>
 <div class="row"><button id="gps" class="primary">◎ My location</button>
 <select id="city" aria-label="Select city"><option value="">Choose a city</option></select>
-<select id="radius" aria-label="Search radius"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="20">20 km</option></select>
+<select id="radius" aria-label="Search radius"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="50">50 km</option></select>
 <button id="search">Search this area</button>
 <button id="register">List a charger</button></div>
 <p id="position"></p>
 <p id="search-position"></p>
 <div class="layout"><aside>
 <input id="filter" type="search" placeholder="Station, connector or address" aria-label="Filter stations">
-<div class="row"><label><input id="only" type="checkbox"> Bookable only</label><b id="count"></b></div>
+<div class="explore-filter-grid">
+<select id="charger-type" aria-label="Charger type"><option value="">All charger types</option><option value="dc">DC fast charging</option><option value="ac">AC charging</option><option value="ccs2">CCS2</option><option value="type2">Type 2</option><option value="chademo">CHAdeMO</option></select>
+<select id="availability-filter" aria-label="Availability"><option value="">All availability</option><option value="available">Available</option><option value="busy">Busy</option><option value="offline">Offline</option></select>
+<label><input id="only" type="checkbox"> Bookable only</label><b id="count"></b>
+</div>
 <p id="result" role="status"></p><div id="stations"></div>
 </aside><div id="map" aria-label="Charging map"></div></div>
 <p>Allow location access to center the map on you and find nearby chargers. The blue dot is your GPS location and stays separate from the search area. Panning or selecting a point changes the search area, not your GPS location. Registered chargers appear as map markers; the nearby list and public directory use your selected radius.</p>
 </section>
-<section id="trips" hidden><h1>Bookings</h1><div id="jobs"></div></section>
+<section id="trips" hidden>
+<div class="customer-heading"><div><p class="detail-eyebrow">MY CHARGING</p><h1>Previous bookings</h1></div></div>
+<div id="booking-tabs" class="customer-tabs" aria-label="Booking status"><button class="on" data-booking-filter="all">All</button><button data-booking-filter="upcoming">Upcoming</button><button data-booking-filter="active">Active</button><button data-booking-filter="completed">Completed</button><button data-booking-filter="cancelled">Cancelled</button><button data-booking-filter="pending">Pending</button></div>
+<div id="jobs"></div>
+</section>
 <section id="host" hidden>
 <section class="admin-section" id="service-requests-section">
 <div class="row"><div><p class="detail-eyebrow">WORKSPACE</p><h1>Customer Service Requests</h1></div><span id="request-count-badge" class="pill">0 requests</span></div>
