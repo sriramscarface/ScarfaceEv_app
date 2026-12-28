@@ -64,21 +64,28 @@
 <section id="customer" hidden>
 <section id="explore">
 <div class="customer-page-heading"><p class="detail-eyebrow">CUSTOMER WORKSPACE</p><h1>Find a charging station</h1></div>
-<div class="customer-search"><span aria-hidden="true">⌕</span><input id="filter" type="search" placeholder="Search stations, connector or address" aria-label="Search stations"><button id="search" class="primary">Search</button></div>
+<div class="customer-search"><span aria-hidden="true">⌕</span><input id="filter" type="search" placeholder="Search stations, connector or address" aria-label="Search stations"><button id="search-filter" class="primary">Search</button></div>
 <div class="row customer-map-controls"><button id="gps" class="primary">◎ My location</button>
 <select id="city" aria-label="Select city"><option value="">Choose a city</option></select>
-<select id="radius" aria-label="Search radius"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="20">20 km</option></select>
+<select id="radius" aria-label="Search radius"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="50">50 km</option></select>
+<button id="search" class="primary">Search this area</button>
 <button id="register">List a charger</button></div>
 <p id="position"></p>
 <p id="search-position"></p>
 <div id="map" aria-label="Map showing nearby charging stations"></div>
 <section class="nearby-results"><div class="row"><div><p class="detail-eyebrow">AROUND YOU</p><h2>Nearby stations</h2></div><b id="count"></b></div>
-<div class="row"><label><input id="only" type="checkbox"> Bookable only</label></div>
+<div class="explore-filter-grid">
+<select id="charger-type" aria-label="Charger type"><option value="">All charger types</option><option value="dc">DC fast charging</option><option value="ac">AC charging</option><option value="ccs2">CCS2</option><option value="type2">Type 2</option><option value="chademo">CHAdeMO</option></select>
+<select id="availability-filter" aria-label="Availability"><option value="">All availability</option><option value="available">Available</option><option value="busy">Busy</option><option value="offline">Offline</option></select>
+<label><input id="only" type="checkbox"> Bookable only</label>
+</div>
 <p id="result" role="status"></p><div id="stations"></div></section>
 <p>Allow location access to center the map on you and find nearby chargers. The blue dot is your GPS location and stays separate from the search area. Panning or selecting a point changes the search area, not your GPS location. Registered chargers appear as map markers; the nearby list and public directory use your selected radius.</p>
 </section>
 </section>
-<section id="trips" hidden><div class="customer-page-heading"><p class="detail-eyebrow">YOUR ACTIVITY</p><h1>Booking Requests</h1></div><div id="jobs"></div></section>
+<section id="trips" hidden><div class="customer-page-heading"><p class="detail-eyebrow">YOUR ACTIVITY</p><h1>Booking Requests</h1></div>
+<div id="booking-tabs" class="customer-tabs" aria-label="Booking status"><button class="on" data-booking-filter="all">All</button><button data-booking-filter="upcoming">Upcoming</button><button data-booking-filter="active">Active</button><button data-booking-filter="pending">Pending</button></div>
+<div id="jobs"></div></section>
 <section id="previous" hidden><div class="customer-page-heading"><p class="detail-eyebrow">YOUR ACTIVITY</p><h1>Previous bookings</h1></div><div id="previous-list"></div></section>
 <section id="host" hidden>
 <section class="admin-section" id="service-requests-section">
