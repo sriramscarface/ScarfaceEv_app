@@ -1,8 +1,7 @@
 import Foundation
-import FirebaseFirestore
 
 struct User: Codable, Identifiable {
-    @DocumentID var id: String?
+    var id: String?
     let email: String
     var name: String = "Unknown User"
     var roles: [UserRole] = [.driver]

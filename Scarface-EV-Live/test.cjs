@@ -3,13 +3,18 @@ const src=fs.readFileSync(__dirname+'/Mobile/www/app.js','utf8');
 const authHtml=fs.readFileSync(__dirname+'/Mobile/www/index.html','utf8');
 assert.doesNotMatch(authHtml,/phone-auth|phone-login|otp-login|Login with mobile number/);
 const nodes={},get=id=>nodes[id]??={value:id==='radius'?'5':'',add(){},append(){},replaceChildren(){}};
-const testState={fetchCount:0};
+const testState={fetchCount:0,otpRequests:0};
 const storedValues=new Map();
 const context={document:{querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{isSecureContext:true,scrollTo(){},location:{origin:'http://localhost:5180',pathname:'/',hostname:'localhost'},localStorage:{
  setItem:(key,value)=>storedValues.set(key,value),getItem:key=>storedValues.get(key)||null,removeItem:key=>storedValues.delete(key)
 }},L:null,storedValues,navigator:{geolocation:{
  watchPosition(success){testState.locationSuccess=success;return 17},clearWatch(id){testState.clearedWatch=id}
 }},confirm:()=>true,Option:class{},AbortController,URLSearchParams,setTimeout,clearTimeout,assert,testState,fetch:async(url,opt)=>{
+ if(String(url).includes('/api/auth/request-otp')){
+  testState.otpRequests++;
+  assert.deepEqual(JSON.parse(opt.body),{email:'driver@example.com',name:'Test Driver'});
+  return {ok:true,json:async()=>({message:'Code sent'})};
+ }
  testState.fetchCount++;
  assert.match(opt.body.get('data'),/around:5000,17.3850,78.4867/)
  return {ok:true,json:async()=>({elements:[{lat:17.385,lon:78.4867,tags:{name:'A'}}]})}
@@ -21,15 +26,11 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  assert.equal($('auth-title').textContent,'Welcome to admin dashboard');
  $('email-address').value='driver@example.com';$('email-address').oninput();
  assert.equal($('auth-title').textContent,'Welcome to customer dashboard');
- $('full-name').value='Test Driver';auth={};
- authAPI={sendSignInLinkToEmail:async(authArg,email,settings)=>{
-  testState.emailLink={authArg,email,settings}
- }};
- await sendEmailSignInLink();
- assert.equal(testState.emailLink.email,'driver@example.com');
- assert.equal(testState.emailLink.settings.handleCodeInApp,true);
- assert.equal(storedValues.get('scarfaceSignInName'),'Test Driver');
- assert.match($('auth-status').textContent,/Check your inbox/);
+ $('full-name').value='Test Driver';await requestOtp();
+ assert.equal(testState.otpRequests,1);
+ assert.equal(otpRequested,true);
+ assert.equal($('otp-label').hidden,false);
+ assert.match($('auth-status').textContent,/six-digit code/i);
  $('email-address').value='sriram@scarfaceev.com';startLocalDashboardPreview();
  assert.equal(demoMode,true);
  assert.equal(page,'host');
@@ -40,12 +41,15 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  assert.match($('notice').textContent,/demo preview only/i);
  addStation();
  assert.match($('notice').textContent,/Local demo preview only/);
- await change({id:'demo-request-1',station:'demo-station-1',state:'pending'},'accepted');
+ const demoRequest={id:'demo-request-1',station:'demo-station-1',state:'pending'};
+ await change(demoRequest,'accepted');
+ assert.equal(hosts[0].lock,demoRequest.id);
+ await change(demoRequest,'completed');
+ assert.equal(hosts[0].lock,'');
  demoMode=false;user=null;
- for(const email of ['sriram@scarfaceev.com','hasith@scarfaceev.com','vinaykumarpatel1126@gmail.com'])
-  assert.equal(isHostUser({email,emailVerified:true}),true);
- assert.equal(isHostUser({email:'sriram@scarfaceev.com',emailVerified:false}),false);
- assert.equal(isHostUser({email:'customer@example.com',emailVerified:true}),false);
+ assert.equal(isHostUser({roles:['host']}),true);
+ assert.equal(isHostUser({roles:['admin']}),true);
+ assert.equal(isHostUser({roles:['driver']}),false);
  assert.equal(foundStation.name,'A');
  assert.equal(km(foundStation),0);
  assert.equal(openForBooking(foundStation),false);
@@ -57,14 +61,6 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  assert.equal(decoded.length,1);assert.equal(decoded[0].connector,'type2');
  assert.equal(actions('pending',false).includes('accepted'),false);
  assert.equal(actions('accepted',true).includes('active'),false);
- const docs={s:{enabled:true,lock:''},a:{host:'H',driver:'D',state:'pending'},b:{host:'H',driver:'E',state:'pending'}};
- api={doc:(db,col,id)=>id,serverTimestamp:()=>0,runTransaction:async(db,fn)=>fn({get:async id=>({data:()=>docs[id]}),update:(id,data)=>Object.assign(docs[id],data)})};
- user={uid:'H'};
- const act=(id,next)=>change({...docs[id],id,station:'s'},next);
- await act('a','accepted');assert.equal(docs.s.lock,'a');
- await assert.rejects(act('b','accepted'),/reserved/);
- user={uid:'D'};await act('a','active');await act('a','completed');assert.equal(docs.s.lock,'');
- user={uid:'H'};await act('b','accepted');await act('b','cancelled');assert.equal(docs.s.lock,'');
  user={uid:'D',emailVerified:false};
  navigate('explore');
  const mapLayers={items:[],clearLayers(){this.items=[]}};
@@ -75,7 +71,7 @@ vm.runInNewContext(src+'\n'+`(async()=>{
   {id:'station000000000002',name:'Far B',address:'',connector:'CCS2',lat:19,lon:79,owner:'Y',enabled:true,lock:''}
  ];
  directory=[];$('radius').value='5';hasLocationFix=false;showStations();
- assert.equal(mapLayers.items.length,2,'all Firebase chargers should be marked regardless of radius');
+ assert.equal(mapLayers.items.length,2,'registered chargers should be marked regardless of radius');
  fitAllStations();assert.equal(map.bounds.length,2,'map bounds should include every registered charger');
  assert.equal($('gps').textContent,'Stop location tracking');
  testState.locationSuccess({coords:{latitude:17.4,longitude:78.5,accuracy:4}});

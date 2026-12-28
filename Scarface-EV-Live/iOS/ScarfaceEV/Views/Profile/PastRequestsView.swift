@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseFirestore
 
 struct PastRequestsView: View {
     @EnvironmentObject var authService: AuthService
@@ -130,7 +129,7 @@ struct PastRequestsView: View {
 
         do {
             // Fetch bookings (both as host and driver)
-            let fetchedBookings = try await FirestoreService.shared.getPastBookings(userId: userId)
+            let fetchedBookings = try await BackendDataService.shared.getPastBookings(userId: userId)
 
             // Fetch related drivers and chargers
             var driverDict: [String: User] = [:]
@@ -139,21 +138,21 @@ struct PastRequestsView: View {
             for booking in fetchedBookings {
                 // Fetch driver if not already fetched
                 if driverDict[booking.driverId] == nil {
-                    if let driver = try? await FirestoreService.shared.getUser(uid: booking.driverId) {
+                    if let driver = try? await BackendDataService.shared.getUser(uid: booking.driverId) {
                         driverDict[booking.driverId] = driver
                     }
                 }
 
                 // Fetch host if not already fetched
                 if driverDict[booking.hostId] == nil {
-                    if let host = try? await FirestoreService.shared.getUser(uid: booking.hostId) {
+                    if let host = try? await BackendDataService.shared.getUser(uid: booking.hostId) {
                         driverDict[booking.hostId] = host
                     }
                 }
 
                 // Fetch charger if not already fetched
                 if chargerDict[booking.chargerId] == nil {
-                    if let charger = try? await FirestoreService.shared.getCharger(id: booking.chargerId) {
+                    if let charger = try? await BackendDataService.shared.getCharger(id: booking.chargerId) {
                         chargerDict[booking.chargerId] = charger
                     }
                 }

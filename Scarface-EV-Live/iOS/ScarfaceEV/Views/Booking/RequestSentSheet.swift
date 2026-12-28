@@ -1,6 +1,5 @@
 import SwiftUI
 import Combine
-import FirebaseFirestore
 
 struct RequestSentSheet: View {
     let booking: Booking
@@ -14,7 +13,7 @@ struct RequestSentSheet: View {
                 viewModel.bookingStatus = booking.status
 
                 // Load charger data FIRST before setting up listener
-                let charger = try? await FirestoreService.shared.getCharger(id: booking.chargerId)
+                let charger = try? await BackendDataService.shared.getCharger(id: booking.chargerId)
                 viewModel.selectedCharger = charger
 
                 // Set up real-time listener for booking status changes

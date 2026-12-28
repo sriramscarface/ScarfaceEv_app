@@ -1,247 +1,116 @@
 import SwiftUI
-import FirebaseAuth
+import UIKit
 
 struct AccountSettingsView: View {
     @EnvironmentObject var authService: AuthService
-    @Environment(\.dismiss) var dismiss
+    @Environment(\.dismiss) private var dismiss
 
-    @State private var name: String = ""
-    @State private var email: String = ""
+    @State private var name = ""
+    @State private var email = ""
     @State private var showImagePicker = false
     @State private var selectedImage: UIImage?
     @State private var isUploadingImage = false
     @State private var isSaving = false
-    @State private var showUploadError = false
-    @State private var uploadErrorMessage = ""
-
-    // Password change
-    @State private var showChangePassword = false
-    @State private var currentPassword = ""
-    @State private var newPassword = ""
-    @State private var confirmPassword = ""
-    @State private var showPasswordError = false
-    @State private var passwordErrorMessage = ""
-
-    // Delete account
     @State private var showDeleteConfirmation = false
-    @State private var deletePassword = ""
-    @State private var isDeleting = false
+    @State private var showError = false
+    @State private var errorMessage = ""
 
     var body: some View {
         List {
-            // Profile Section
-            Section {
+            Section("Profile") {
                 HStack(spacing: 16) {
-                    // Profile Image
-                    ZStack(alignment: .bottomTrailing) {
-                        if let profileImageURL = authService.currentUser?.profileImageURL,
-                           !profileImageURL.isEmpty {
-                            AsyncImage(url: URL(string: profileImageURL)) { image in
-                                image
-                                    .resizable()
-                                    .scaledToFill()
-                            } placeholder: {
-                                profileInitialsView
-                            }
-                            .frame(width: 80, height: 80)
-                            .clipShape(Circle())
-                        } else {
-                            profileInitialsView
-                        }
-
-                        // Camera icon overlay
-                        if !isUploadingImage {
-                            Button(action: { showImagePicker = true }) {
-                                ZStack {
-                                    Circle()
-                                        .fill(Color.green)
-                                        .frame(width: 28, height: 28)
-
-                                    Image(systemName: "camera.fill")
-                                        .font(.caption)
-                                        .foregroundColor(.white)
-                                }
-                            }
-                            .offset(x: -2, y: -2)
-                        } else {
-                            ProgressView()
-                                .tint(.white)
-                                .padding(6)
-                                .background(Circle().fill(Color.green))
-                                .offset(x: -2, y: -2)
-                        }
+                    profileImage
+                    Button(authService.currentUser?.profileImageURL == nil ? "Add Photo" : "Change Photo") {
+                        showImagePicker = true
                     }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Profile Photo")
-                            .font(.headline)
-                            .foregroundColor(.primary)
-
-                        Button(action: { showImagePicker = true }) {
-                            Text(authService.currentUser?.profileImageURL != nil ? "Change Photo" : "Add Photo")
-                                .font(.caption)
-                                .foregroundColor(.green)
-                        }
-                        .disabled(isUploadingImage)
-                    }
+                    .disabled(isUploadingImage)
                 }
                 .padding(.vertical, 8)
-            } header: {
-                Text("Profile")
             }
 
-            // Personal Information
             Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Name")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    TextField("Full Name", text: $name)
-                        .textContentType(.name)
-                        .autocapitalization(.words)
-                }
-                .padding(.vertical, 4)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Email")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    TextField("Email", text: $email)
-                        .textContentType(.emailAddress)
-                        .autocapitalization(.none)
-                        .keyboardType(.emailAddress)
-                        .disabled(true) // Email can't be changed easily in Firebase
-                        .foregroundColor(.secondary)
-                }
-                .padding(.vertical, 4)
+                TextField("Full Name", text: $name)
+                    .textContentType(.name)
+                    .textInputAutocapitalization(.words)
+                Text(email)
+                    .foregroundStyle(.secondary)
             } header: {
                 Text("Personal Information")
             } footer: {
-                Text("Email address cannot be changed")
+                Text("Sign-in uses email verification codes. Email address cannot be changed here.")
             }
 
-            // Security Section
-            Section {
-                Button(action: { showChangePassword = true }) {
-                    HStack {
-                        Label("Change Password", systemImage: "lock.rotation")
-                            .foregroundColor(.primary)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
+            Section("Danger Zone") {
+                Button("Delete Account", role: .destructive) {
+                    showDeleteConfirmation = true
                 }
-            } header: {
-                Text("Security")
-            }
-
-            // Danger Zone
-            Section {
-                Button(action: { showDeleteConfirmation = true }) {
-                    HStack {
-                        Spacer()
-                        Label("Delete Account", systemImage: "trash")
-                            .foregroundColor(.red)
-                        Spacer()
-                    }
-                }
-            } header: {
-                Text("Danger Zone")
             } footer: {
-                Text("Deleting your account will permanently remove all your data including bookings, chargers, and credits. This action cannot be undone.")
+                Text("Deleting your account permanently removes its profile, chargers, bookings, and credits.")
             }
         }
         .navigationTitle("Account Settings")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button(action: saveChanges) {
-                    if isSaving {
-                        ProgressView()
-                            .tint(.green)
-                    } else {
-                        Text("Save")
-                            .foregroundColor(.green)
-                            .fontWeight(.semibold)
-                    }
+                Button {
+                    saveChanges()
+                } label: {
+                    if isSaving { ProgressView().tint(.green) }
+                    else { Text("Save").fontWeight(.semibold) }
                 }
                 .disabled(isSaving)
             }
         }
-        .onAppear {
-            loadUserData()
-        }
+        .onAppear(perform: loadUserData)
         .sheet(isPresented: $showImagePicker) {
             ImagePicker(selectedImage: $selectedImage)
         }
-        .sheet(isPresented: $showChangePassword) {
-            ChangePasswordView(
-                currentPassword: $currentPassword,
-                newPassword: $newPassword,
-                confirmPassword: $confirmPassword,
-                onPasswordChanged: {
-                    showChangePassword = false
-                    currentPassword = ""
-                    newPassword = ""
-                    confirmPassword = ""
-                }
-            )
+        .onChange(of: selectedImage) { _, image in
+            if let image { uploadProfileImage(image) }
         }
-        .alert("Delete Account", isPresented: $showDeleteConfirmation) {
-            SecureField("Enter password to confirm", text: $deletePassword)
-
-            Button("Cancel", role: .cancel) {
-                deletePassword = ""
-            }
-
-            Button("Delete", role: .destructive) {
-                deleteAccount()
-            }
+        .confirmationDialog(
+            "Delete your account permanently?",
+            isPresented: $showDeleteConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Account", role: .destructive, action: deleteAccount)
         } message: {
-            Text("Are you absolutely sure? This action cannot be undone. All your data will be permanently deleted.")
+            Text("This action cannot be undone.")
         }
-        .onChange(of: selectedImage) { _, newImage in
-            if let image = newImage {
-                uploadProfileImage(image)
-            }
-        }
-        .alert("Upload Failed", isPresented: $showUploadError) {
+        .alert("Account Settings", isPresented: $showError) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(uploadErrorMessage)
+            Text(errorMessage)
         }
     }
 
-    // MARK: - Computed Properties
+    @ViewBuilder
+    private var profileImage: some View {
+        if let value = authService.currentUser?.profileImageURL {
+            let imageURL = BackendService.shared.url(for: value)
+            AsyncImage(url: imageURL) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                initialsView
+            }
+            .frame(width: 72, height: 72)
+            .clipShape(Circle())
+        } else {
+            initialsView
+        }
+    }
 
-    private var profileInitialsView: some View {
+    private var initialsView: some View {
         Circle()
             .fill(Color.green.opacity(0.2))
-            .frame(width: 80, height: 80)
-            .overlay(
-                Text(initials)
-                    .font(.title.bold())
-                    .foregroundColor(.green)
-            )
+            .frame(width: 72, height: 72)
+            .overlay(Text(initials).font(.title.bold()).foregroundStyle(.green))
     }
 
     private var initials: String {
-        guard let name = authService.currentUser?.name else { return "?" }
-        let components = name.components(separatedBy: " ")
-        let firstInitial = components.first?.first.map(String.init) ?? ""
-        let lastInitial = components.count > 1 ? components.last?.first.map(String.init) ?? "" : ""
-        return (firstInitial + lastInitial).uppercased()
+        let pieces = (authService.currentUser?.name ?? "").split(separator: " ")
+        return pieces.prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
     }
-
-    private var hasChanges: Bool {
-        guard let user = authService.currentUser else { return false }
-        return name != user.name
-    }
-
-    // MARK: - Helper Methods
 
     private func loadUserData() {
         guard let user = authService.currentUser else { return }
@@ -250,232 +119,56 @@ struct AccountSettingsView: View {
     }
 
     private func saveChanges() {
-        // If no changes, just dismiss
-        if !hasChanges {
+        guard name != authService.currentUser?.name else {
             dismiss()
             return
         }
-
         isSaving = true
-
         Task {
             do {
                 try await authService.updateUserProfile(name: name)
-
-                await MainActor.run {
-                    isSaving = false
-                    dismiss()
-                }
+                dismiss()
             } catch {
-                await MainActor.run {
-                    isSaving = false
-                }
+                errorMessage = error.localizedDescription
+                showError = true
             }
+            isSaving = false
         }
     }
 
     private func uploadProfileImage(_ image: UIImage) {
         guard let userId = authService.currentUser?.id else { return }
-
         isUploadingImage = true
-
         Task {
             do {
-                let imageURL = try await FirebaseStorageService.shared.uploadProfileImage(
-                    userId: userId,
-                    image: image
-                )
-
+                let imageURL = try await BackendService.shared.uploadProfileImage(userId: userId, image: image)
                 try await authService.updateUserProfile(profileImageURL: imageURL)
-
-                await MainActor.run {
-                    isUploadingImage = false
-                    selectedImage = nil
-                }
+                selectedImage = nil
             } catch {
-                await MainActor.run {
-                    isUploadingImage = false
-                    selectedImage = nil
-                    if "\(error)".contains("not authorized") || "\(error)".contains("Object") || "\(error)".contains("403") || "\(error)".contains("unauthorized") {
-                        uploadErrorMessage = "Firebase Storage rules are not configured. Please update your Storage rules in Firebase Console to allow authenticated uploads to profile_images/."
-                    } else {
-                        uploadErrorMessage = "Could not upload your photo: \(error.localizedDescription)"
-                    }
-                    showUploadError = true
-                }
+                errorMessage = error.localizedDescription
+                showError = true
+                selectedImage = nil
             }
+            isUploadingImage = false
         }
     }
 
     private func deleteAccount() {
-        guard !deletePassword.isEmpty,
-              let email = authService.currentUser?.email else { return }
-
-        isDeleting = true
-
         Task {
             do {
-                // Re-authenticate user before deletion
-                let credential = EmailAuthProvider.credential(withEmail: email, password: deletePassword)
-                try await Auth.auth().currentUser?.reauthenticate(with: credential)
-
-                // Delete user data from Firestore
-                if let userId = authService.currentUser?.id {
-                    // Delete profile image if exists
-                    if authService.currentUser?.profileImageURL != nil {
-                        try? await FirebaseStorageService.shared.deleteProfileImage(userId: userId)
-                    }
-
-                    // Delete chargers owned by user
-                    let chargers = try await FirestoreService.shared.getChargersByHost(hostId: userId)
-                    for charger in chargers {
-                        if let chargerId = charger.id {
-                            try await FirestoreService.shared.deleteCharger(id: chargerId)
-                        }
-                    }
-                }
-
-                // Delete Firebase Auth account
-                try await Auth.auth().currentUser?.delete()
-
-                await MainActor.run {
-                    isDeleting = false
-                    deletePassword = ""
-                    // Auth state listener will handle sign out
-                }
-            } catch let error as NSError {
-                await MainActor.run {
-                    isDeleting = false
-                    deletePassword = ""
-                }
+                try await authService.deleteAccount()
+                dismiss()
+            } catch {
+                errorMessage = error.localizedDescription
+                showError = true
             }
         }
     }
 }
 
-// MARK: - Change Password View
-
-struct ChangePasswordView: View {
-    @Binding var currentPassword: String
-    @Binding var newPassword: String
-    @Binding var confirmPassword: String
-    let onPasswordChanged: () -> Void
-
-    @Environment(\.dismiss) var dismiss
-    @EnvironmentObject var authService: AuthService
-    @State private var isChanging = false
-    @State private var showError = false
-    @State private var errorMessage = ""
-
-    var body: some View {
-        NavigationView {
-            List {
-                Section {
-                    SecureField("Current Password", text: $currentPassword)
-                        .textContentType(.password)
-                } header: {
-                    Text("Current Password")
-                }
-
-                Section {
-                    SecureField("New Password", text: $newPassword)
-                        .textContentType(.newPassword)
-
-                    SecureField("Confirm New Password", text: $confirmPassword)
-                        .textContentType(.newPassword)
-                } header: {
-                    Text("New Password")
-                } footer: {
-                    Text("Password must be at least 6 characters")
-                }
-
-                if showError {
-                    Section {
-                        Text(errorMessage)
-                            .foregroundColor(.red)
-                            .font(.caption)
-                    }
-                }
-            }
-            .navigationTitle("Change Password")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                    .foregroundColor(.green)
-                }
-
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: changePassword) {
-                        if isChanging {
-                            ProgressView()
-                                .tint(.green)
-                        } else {
-                            Text("Save")
-                                .foregroundColor(.green)
-                                .fontWeight(.semibold)
-                        }
-                    }
-                    .disabled(isChanging || !isValid)
-                }
-            }
-        }
-    }
-
-    private var isValid: Bool {
-        !currentPassword.isEmpty &&
-        !newPassword.isEmpty &&
-        newPassword.count >= 6 &&
-        newPassword == confirmPassword
-    }
-
-    private func changePassword() {
-        guard let email = authService.currentUser?.email else { return }
-
-        isChanging = true
-        showError = false
-
-        Task {
-            do {
-                // Re-authenticate user
-                let credential = EmailAuthProvider.credential(withEmail: email, password: currentPassword)
-                try await Auth.auth().currentUser?.reauthenticate(with: credential)
-
-                // Update password
-                try await Auth.auth().currentUser?.updatePassword(to: newPassword)
-
-                await MainActor.run {
-                    isChanging = false
-                    onPasswordChanged()
-                    dismiss()
-                }
-            } catch let error as NSError {
-                await MainActor.run {
-                    isChanging = false
-                    showError = true
-
-                    if error.code == AuthErrorCode.wrongPassword.rawValue {
-                        errorMessage = "Current password is incorrect"
-                    } else if error.code == AuthErrorCode.weakPassword.rawValue {
-                        errorMessage = "New password is too weak"
-                    } else {
-                        errorMessage = error.localizedDescription
-                    }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Preview
-
-struct AccountSettingsView_Previews: PreviewProvider {
-    static var previews: some View {
-        NavigationView {
-            AccountSettingsView()
-                .environmentObject(AuthService())
-        }
+#Preview {
+    NavigationStack {
+        AccountSettingsView()
+            .environmentObject(AuthService())
     }
 }

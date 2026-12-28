@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseCore
 
 struct RequestSentView: View {
     @ObservedObject var viewModel: BookingViewModel
@@ -271,8 +270,8 @@ struct RequestSentView: View {
         Task {
             do {
                 // Fetch host and charger in parallel - no dependency on viewModel.selectedCharger
-                async let hostFetch = FirestoreService.shared.getUser(uid: booking.hostId)
-                async let chargerFetch = FirestoreService.shared.getCharger(id: booking.chargerId)
+                async let hostFetch = BackendDataService.shared.getUser(uid: booking.hostId)
+                async let chargerFetch = BackendDataService.shared.getCharger(id: booking.chargerId)
 
                 let host = try await hostFetch
                 let charger = try await chargerFetch

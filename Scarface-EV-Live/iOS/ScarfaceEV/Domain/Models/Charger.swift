@@ -1,5 +1,4 @@
 import Foundation
-import FirebaseFirestore
 import CoreLocation
 
 struct DayAvailability: Codable, Hashable {
@@ -24,7 +23,7 @@ struct DayAvailability: Codable, Hashable {
 }
 
 struct Charger: Codable, Identifiable, Hashable {
-    @DocumentID var id: String?
+    var id: String?
     let hostId: String
     var location: GeoPoint
     var address: String

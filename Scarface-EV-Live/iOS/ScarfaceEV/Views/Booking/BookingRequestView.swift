@@ -265,7 +265,7 @@ struct BookingRequestView: View {
 
     private func loadHostData() async {
         do {
-            let host = try await FirestoreService.shared.getUser(uid: charger.hostId)
+            let host = try await BackendDataService.shared.getUser(uid: charger.hostId)
             await MainActor.run {
                 hostData = host
                 isLoadingHost = false

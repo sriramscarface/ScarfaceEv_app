@@ -6,22 +6,22 @@
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="style.css">
 <script defer src="vendor/leaflet.js"></script>
-<script defer src="firebase-config.js"></script>
 <script defer src="app.js"></script>
 </head><body>
 <section id="auth-screen" aria-labelledby="auth-title">
 <div class="auth-card">
 <strong><img class="brand-mark" src="brand-mark.png" alt=""> Scarface EV</strong>
 <h1 id="auth-title">Welcome</h1>
-<p id="auth-description">Enter your email to receive a secure sign-in link.</p>
+<p id="auth-description">Enter your email to receive a secure verification code.</p>
 <form id="email-login">
 <label>Full name (optional)<input id="full-name" name="name" type="text" maxlength="80" autocomplete="name"></label>
 <label>Email<input id="email-address" name="email" type="email" required autocomplete="email"></label>
-<button id="send-link" class="primary" type="submit" disabled>Email me a sign-in link</button>
+<button id="send-link" class="primary" type="submit" disabled>Email me a verification code</button>
 </form>
 <p id="auth-status" role="status"></p>
 <p id="auth-error" role="alert"></p>
-<p id="auth-config-warning" hidden>Sign-in is unavailable. Check the Firebase configuration and email-link sign-in settings.</p>
+<label id="otp-label" hidden>Verification code<input id="otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
+<p id="auth-config-warning" hidden>The API is unavailable. Please try again later.</p>
 </div>
 </section>
 <header id="app-header" hidden>

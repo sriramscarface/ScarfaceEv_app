@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import UIKit
 
 struct ProfileView: View {
     @EnvironmentObject var authService: AuthService
@@ -22,7 +23,7 @@ struct ProfileView: View {
                             ZStack(alignment: .bottomTrailing) {
                                 if let profileImageURL = authService.currentUser?.profileImageURL,
                                    !profileImageURL.isEmpty {
-                                    AsyncImage(url: URL(string: profileImageURL)) { image in
+                                    AsyncImage(url: BackendService.shared.url(for: profileImageURL)) { image in
                                         image
                                             .resizable()
                                             .scaledToFill()
@@ -150,7 +151,7 @@ struct ProfileView: View {
                     uploadProfileImage(image)
                 }
             }
-            .alert("Upload Failed", isPresented: $showUploadError) {
+            .alert("Action Failed", isPresented: $showUploadError) {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(uploadErrorMessage)
@@ -178,11 +179,7 @@ struct ProfileView: View {
     }
     
     private func signOut() {
-        do {
-            try authService.signOut()
-        } catch {
-            print("Error signing out: \(error)")
-        }
+        authService.signOut()
     }
 
     private func uploadProfileImage(_ image: UIImage) {
@@ -192,8 +189,7 @@ struct ProfileView: View {
 
         Task {
             do {
-                // Upload image to Firebase Storage
-                let imageURL = try await FirebaseStorageService.shared.uploadProfileImage(
+                let imageURL = try await BackendService.shared.uploadProfileImage(
                     userId: userId,
                     image: image
                 )
@@ -209,11 +205,7 @@ struct ProfileView: View {
                 await MainActor.run {
                     isUploadingImage = false
                     selectedImage = nil
-                    if "\(error)".contains("not authorized") || "\(error)".contains("Object") || "\(error)".contains("403") || "\(error)".contains("unauthorized") {
-                        uploadErrorMessage = "Firebase Storage rules are not configured. Please update your Storage rules in Firebase Console to allow authenticated uploads to profile_images/."
-                    } else {
-                        uploadErrorMessage = "Could not upload your photo: \(error.localizedDescription)"
-                    }
+                    uploadErrorMessage = "Could not upload your photo: \(error.localizedDescription)"
                     showUploadError = true
                 }
             }

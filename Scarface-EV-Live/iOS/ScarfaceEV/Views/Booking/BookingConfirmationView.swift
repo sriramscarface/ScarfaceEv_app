@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseFirestore
 import MapKit
 
 struct BookingConfirmationView: View {
@@ -422,9 +421,9 @@ struct BookingConfirmationView: View {
 
     private func loadBookingData() async {
         do {
-            async let chargerFetch = FirestoreService.shared.getCharger(id: booking.chargerId)
-            async let hostFetch = FirestoreService.shared.getUser(uid: booking.hostId)
-            async let driverFetch = FirestoreService.shared.getUser(uid: booking.driverId)
+            async let chargerFetch = BackendDataService.shared.getCharger(id: booking.chargerId)
+            async let hostFetch = BackendDataService.shared.getUser(uid: booking.hostId)
+            async let driverFetch = BackendDataService.shared.getUser(uid: booking.driverId)
 
             let (fetchedCharger, fetchedHost, fetchedDriver) = try await (chargerFetch, hostFetch, driverFetch)
 

@@ -1,102 +1,52 @@
-Scarface EV | Maps and live host bookings
-Extract the entire folder. The Windows, Android browser and iPhone browser versions
-share Mobile/www. Internet is required. No payment or hardware control is included.
+Scarface EV
 
-1. Try the map on Windows
-Install Node.js 22 or later. Double-click Windows/Start-ScarfaceEV.cmd.
-Keep the window open and visit http://localhost:5180 in Edge or Chrome.
-Alternatively run node Mobile/preview.cjs from the folder containing this file.
-Only use the preview server on trusted Wi-Fi. Ctrl+C stops it.
+The browser/mobile app and native iOS app use the REST API in server/; the API
+stores accounts, stations, bookings and profile images in PostgreSQL. Email OTP
+is used for authentication. Firebase is no longer used by the app.
 
-Hyderabad is the fallback view, not a detected location. On page load, allow the
-browser's location prompt to center the map on you and search nearby chargers.
-Tracking continues until you click Stop location tracking; location is not saved.
-Click My location to retry after denying permission. Registered Firebase chargers
-appear as map markers; when location is active, the map stays centered on you and
-the nearby list uses the selected radius. The blue dot is your GPS location.
-Panning or selecting a point changes the search centre without changing the GPS
-position. Search is limited to 250 directory results. Map tiles reveal the viewed
-area to OpenStreetMap. Overpass receives the
-search coordinates rounded to four decimal places, first at overpass-api.de, then
-overpass.private.coffee if needed. Public services may time out; this does not
-prevent Firebase charger listings from appearing.
-Directions opens Google Maps with the latest device GPS fix as the origin and the
-charger's saved map coordinates as the destination. Tapping Directions shares
-those coordinates with Google Maps.
-Directory entries are not verified or reservable. Check access, plug type and
-hours with the operator.
+LOCAL PREVIEW
 
-2. Enable shared booking on a NEW dedicated Firebase project
-Avoid installing these rules over another app. They only allow the two web
-collections evStations and evBookings. The native Swift app has a different schema.
-Open https://console.firebase.google.com/ and create a separate project.
-Under Authentication > Sign-in method enable Email/Password and turn on Email
-link (passwordless sign-in). Add localhost and your deployed site to Authorized
-domains. Create the default Cloud Firestore
-database in production mode. Under Project settings add a Web app (</>).
-Copy only the firebaseConfig object from the web SDK setup. In
-Mobile/www/firebase-config.js replace null with the object, keeping the assignment.
-Example structure
+Install Node.js 22 or later. Run node Mobile/preview.cjs from this folder and
+open http://localhost:5180. This serves the browser interface and local demo
+only; sign-in, data writes and PostgreSQL are not available in this preview.
 
-window.SCARFACE_FIREBASE = {
-  apiKey: "YOUR_WEB_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT",
-  appId: "YOUR_WEB_APP_ID"
-};
+RUN THE API LOCALLY
 
-Never paste private service account credentials into this file.
-For localhost testing open Firestore Database > Rules in the dedicated project.
-Replace the rules with firestore.rules and publish. On localhost, entering an
-email opens a read-only demo dashboard; no Firebase data is available in demo
-mode. For live sign-in on your deployed HTTPS site, enter an email address (and
-optionally a name), then click the sign-in link Firebase sends. After verification, the
-three allowlisted host emails open the admin dashboard; other accounts open the
-customer dashboard. The host allowlist is defined in both Mobile/www/app.js and
-firestore.rules. Keep those lists in sync and republish the rules when changing
-host accounts. Entering an email alone does not sign in or grant host access.
+1. Create a PostgreSQL database and configure server/.env from server/.env.example.
+   Keep the real .env file and all credentials private.
+2. Set DATABASE_URL, TOKEN_SECRET (32+ random characters), ADMIN_EMAILS, and
+   SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD and SMTP_FROM.
+3. In PowerShell, from server/, run npm install, then node --env-file=.env index.cjs.
+   The API initializes its schema and serves the browser app at http://localhost:5180.
+4. Open that URL and use an email address that can receive the verification code.
 
-3. Use Android and iPhone GPS over HTTPS
-For map-only preview use the Wi-Fi address printed by the Windows launcher.
-HTTP Wi-Fi preview disables sign-in and may block GPS. Use HTTPS for both.
-To publish to your own NEW Firebase Hosting site run these commands in the
-extracted project root (where firebase.json is located). Replace YOUR_PROJECT_ID.
+DEPLOY TO RENDER
 
-npm install -g firebase-tools
-firebase login
-firebase deploy --only firestore:rules,hosting --project YOUR_PROJECT_ID
+The render.yaml blueprint creates the API service and PostgreSQL database.
+Review the plan and region before provisioning. Set the SMTP values and verify
+ADMIN_EMAILS in the Render dashboard. Do not deploy until the SMTP provider and
+sender domain are configured. After deployment, check /api/health over HTTPS.
+Deployment is not performed by this source tree.
 
-Deployment publishes Mobile/www and replaces the selected project's Firestore
-rules. Use the printed HTTPS URL on the phone and PC. Allow location permission.
-Only share the link when ready. The page is public. Signed-in users can see
-all host listings and their coordinates. No host identity verification is included.
-For a larger deployment review moderation, abuse controls, data retention,
-database costs and map-provider limits before opening registration.
+For native iOS builds, set ScarfaceAPIURL in the app target's Info.plist to the
+deployed HTTPS API base URL. For a Capacitor build, set window.SCARFACE_API_URL
+or the scarfaceApiBaseURL localStorage value to that same base URL.
 
-4. Test a booking
-Use separate browser profiles or devices. Sign up with different emails.
-As host, tap your site on the map, choose List a charger, check the coordinates
-and publish. Use only a site you have permission to share. Pause it in Host
-to prevent new requests. As driver search that area and choose Bookable only.
-Select the host listing and Request charge. The host accepts in Host. The
-driver starts from Bookings. Either participant can complete an active session.
-Pending requests do not lock a charger. Accepting locks one charger until
-cancellation or completion. Other pending requests must be declined or cancelled
-manually. Time is a requested duration, not automatic expiry or advance scheduling.
+EXISTING FIREBASE DATA
 
-5. Other files
-Demo contains the previous offline Windows demo with sample stations and credits.
-iOS contains the previous SwiftUI project for separate development in Xcode.
-Use the HTTPS version on iPhone for the same live data as Windows and Android.
-Mobile/START.txt covers optional Capacitor builds. No signed binaries are included.
-Run node test.cjs for simulated search and booking tests. emulator_test.py uses
-a local Firestore emulator on 127.0.0.1 port 8085 with project demo-scarface
-and the supplied rules. These tests do not connect to a live Firebase project.
+Firebase Auth passwords cannot be exported; users sign in again using email OTP.
+To migrate data, provide a Firestore JSON export in the shape described by
+server/import-firestore.cjs. Review the export and mapping before importing.
+Set DATABASE_URL for the intended PostgreSQL database and run:
 
-Credits
-Original iOS project by Keyur Savalia (2026).
-Leaflet 1.9.4 including its license is in Mobile/www/vendor.
-Map and directory data © OpenStreetMap contributors, ODbL.
-https://www.openstreetmap.org/copyright
-https://operations.osmfoundation.org/policies/tiles/
-https://firebase.google.com/docs/web/setup
+  node server/import-firestore.cjs path\to\firestore-export.json
+
+Import once into a backup or staging database first. Keep the export private,
+verify record counts and references, and back up the target before production
+imports. Firebase is not needed to run the migrated application.
+
+TESTING
+
+Run node test.cjs for browser behavior checks and, from server/, run npm test
+for API tests. iOS builds require macOS and Xcode. Directory/map results come
+from OpenStreetMap/Overpass; the app does not control chargers or process payments.

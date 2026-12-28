@@ -1,7 +1,6 @@
 import SwiftUI
 import MapKit
 import Combine
-import FirebaseFirestore
 import CoreLocation
 
 @MainActor
@@ -212,10 +211,8 @@ class AddChargerViewModel: ObservableObject {
                     createdAt: Timestamp(),
                     availabilitySchedule: isAvailable247 ? nil : dailySchedule
                 )
-                let chargerId = try await chargerRepository.createCharger(charger)
-
-                // Add host role when user registers a charger
-                try? await authService.addHostRole()
+                try await authService.addHostRole()
+                _ = try await chargerRepository.createCharger(charger)
             }
             isLoading = false
             showSuccessAlert = true

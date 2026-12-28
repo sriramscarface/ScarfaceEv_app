@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseCore
 
 struct RequestsListView: View {
     @ObservedObject var viewModel: RequestViewModel
@@ -222,7 +221,7 @@ struct RequestCard: View {
     private func loadDriverData() {
         Task {
             do {
-                let fetchedDriver = try await FirestoreService.shared.getUser(uid: booking.driverId)
+                let fetchedDriver = try await BackendDataService.shared.getUser(uid: booking.driverId)
                 await MainActor.run {
                     self.driver = fetchedDriver
                     self.isLoadingDriver = false

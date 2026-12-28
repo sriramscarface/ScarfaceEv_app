@@ -5,15 +5,29 @@ const hostEmails=new Set(['sriram@scarfaceev.com','hasith@scarfaceev.com','vinay
 let centre=cities.Hyderabad, directory=[],hosts=[],requests=[],received=[],markers,map,locationMarker,currentLocation,controller;
 let locationWatchId=null,hasLocationFix=false,hostSnapshotLoaded=false,hostIds=new Set(),mapInitialized=false;
 let manualSearchCentre=false;
-let auth,db,api,user,authAPI,subscriptions=[],page='explore';
+let user,page='explore',pollTimer,otpRequested=false;
 let demoMode=false;
-const pendingSignInEmailKey='scarfaceSignInEmail';
-const pendingSignInNameKey='scarfaceSignInName';
-const config=window.SCARFACE_FIREBASE;
+const sessionKey='scarfaceApiSession';
+let sessionToken=window.localStorage.getItem(sessionKey);
+const apiBase=(window.SCARFACE_API_URL||window.localStorage.getItem('scarfaceApiBaseURL')||'').replace(/\/$/,'');
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function dateValue(value){
+ if(value?.toDate)return value.toDate();
+ const date=new Date(value);
+ return Number.isNaN(date.getTime())?new Date():date;
+}
+async function apiRequest(path,options={}){
+ const headers={...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})};
+ if(sessionToken)headers.Authorization=`Bearer ${sessionToken}`;
+ const response=await fetch(apiBase+path,{...options,headers});
+ if(response.status===204)return null;
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error(data.error||`Request failed (${response.status}).`);
+ return data;
+}
 function localPreviewAvailable(){return ['localhost','127.0.0.1'].includes(window.location.hostname)}
 function isHostEmail(email){return hostEmails.has(String(email||'').trim().toLowerCase())}
-function isHostUser(u=user){return Boolean((u?.emailVerified||demoMode)&&isHostEmail(u?.email))}
+function isHostUser(u=user){return demoMode?isHostEmail(u?.email):Boolean(u?.roles?.includes('host')||u?.roles?.includes('admin'))}
 function setProfileButton(){
  const label=isHostUser()?'Admin':user?.displayName||user?.email||'Account';
  if($('account')){
@@ -83,7 +97,8 @@ document.querySelectorAll('[data-admin-page]').forEach(button=>{
 $('admin-logout').onclick=()=>{
  closeAdminMenu();
  if(demoMode){location.reload();return}
- if(authAPI)authAPI.signOut(auth);
+ window.localStorage.removeItem(sessionKey);sessionToken=null;
+ apiRequest('/api/auth/logout',{method:'POST'}).catch(report).finally(()=>location.reload());
 };
 function navigate(p){
  if(!user){account();return}
@@ -278,33 +293,36 @@ function details(c){
   const minutes=+$('duration').value;
   $('request').disabled=true;
   try{
-   await api.addDoc(api.collection(db,'evBookings'),{station:c.id,host:c.owner,driver:user.uid,minutes,state:'pending',created:api.serverTimestamp(),updated:api.serverTimestamp()});
+   await apiRequest('/api/bookings',{method:'POST',body:JSON.stringify({station:c.id,minutes})});
    dialog.close();navigate('trips');
   }finally{if($('request'))$('request').disabled=false}
  });
 }
-async function sendEmailSignInLink(){
+async function requestOtp(){
  const email=$('email-address').value.trim().toLowerCase();
  const name=$('full-name').value.trim();
  if(!$('email-address').validity.valid)throw Error('Enter a valid email address.');
- if(!auth||!authAPI){
-  throw Error('Sign-in is still connecting. Wait a moment and try again.');
- }
- $('auth-error').textContent='';$('auth-status').textContent='Sending sign-in link…';
- window.localStorage.setItem(pendingSignInEmailKey,email);
- if(name)window.localStorage.setItem(pendingSignInNameKey,name);
- else window.localStorage.removeItem(pendingSignInNameKey);
- await authAPI.sendSignInLinkToEmail(auth,email,{
-  url:window.location.origin+window.location.pathname,
-  handleCodeInApp:true
- });
- $('auth-status').textContent=`Check your inbox for a secure sign-in link sent to ${email}.`;
+ $('auth-error').textContent='';$('auth-status').textContent='Sending verification code…';
+ await apiRequest('/api/auth/request-otp',{method:'POST',body:JSON.stringify({email,name})});
+ otpRequested=true;
+ $('otp-label').hidden=false;
+ $('otp-code').required=true;
+ $('send-link').textContent='Verify code';
+ $('auth-status').textContent=`Enter the six-digit code sent to ${email}.`;
+}
+async function verifyOtp(){
+ const email=$('email-address').value.trim().toLowerCase();
+ const code=$('otp-code').value.trim();
+ const result=await apiRequest('/api/auth/verify-otp',{method:'POST',body:JSON.stringify({email,code})});
+ sessionToken=result.token;
+ window.localStorage.setItem(sessionKey,sessionToken);
+ user=result.user;
+ await openAuthenticatedApp();
 }
 function startLocalDashboardPreview(){
  const email=$('email-address').value.trim().toLowerCase();
  if(!$('email-address').validity.valid)throw Error('Enter a valid email address.');
  demoMode=true;
- subscriptions.forEach(stop=>stop());subscriptions=[];
  controller?.abort();directory=[];
  user={uid:'local-demo',email,emailVerified:false,displayName:$('full-name').value.trim()||email};
  hosts=[{
@@ -335,13 +353,13 @@ function startLocalDashboardPreview(){
  document.querySelector('header').hidden=false;
  document.querySelector('main').hidden=false;
  setProfileButton();
- $('notice').textContent='Local demo preview only. Firebase data and actions are disabled.';
+ $('notice').textContent='Local demo preview only. Database changes are disabled.';
  showRoleDashboard(user);
  panels();showStations();
 }
 function setupAuthForms(){
  if(localPreviewAvailable()){
-  $('auth-description').textContent='Local demo: enter an email to open a dashboard. No Firebase data is changed.';
+  $('auth-description').textContent='Local demo: enter an email to open a dashboard. Backend data is not changed.';
   $('send-link').textContent='Continue to dashboard';
  }
  const updateContinueState=()=>{
@@ -356,7 +374,8 @@ function setupAuthForms(){
   button.disabled=true;
   try{
    if(localPreviewAvailable())startLocalDashboardPreview();
-   else await sendEmailSignInLink();
+   else if(otpRequested)await verifyOtp();
+   else await requestOtp();
   }
   finally{button.disabled=false}
  });
@@ -375,11 +394,14 @@ function account(){
   return;
  }
  modal('Your account',`<p>${esc(user.displayName||user.email||user.phoneNumber||'Signed in')}</p><button id="logout">Sign out</button>`);
- $('logout').onclick=run(async()=>{await authAPI.signOut(auth);dialog.close();navigate('explore')});
+ $('logout').onclick=()=>{
+  window.localStorage.removeItem(sessionKey);sessionToken=null;
+  apiRequest('/api/auth/logout',{method:'POST'}).catch(report).finally(()=>location.reload());
+ };
 }
 $('account').onclick=account;
 function addStation(){
- if(demoMode){report(Error('Local demo preview only. Sign in with an email link to publish a charger.'));return}
+ if(demoMode){report(Error('Local demo preview only. Sign in with a verification code to publish a charger.'));return}
  if(!user)return account();
  if(!isHostUser()){report(Error('Only verified host accounts can list a charger.'));return}
  modal('List your charger',`<p>First select the exact site on Explore. The coordinates and details below will be visible to signed-in users. Only list a charger you control.</p><form id="listing">
@@ -391,7 +413,7 @@ function addStation(){
  <button class="primary">Publish listing</button></form>`);
  $('listing').onsubmit=run(async e=>{
   const d=Object.fromEntries(new FormData(e.target));d.lat=+d.lat;d.lon=+d.lon;
-  await api.addDoc(api.collection(db,'evStations'),{...d,owner:user.uid,enabled:true,lock:''});dialog.close();navigate('host');
+  await apiRequest('/api/stations',{method:'POST',body:JSON.stringify(d)});dialog.close();navigate('host');
  });
 }
 if($('add'))$('add').onclick=addStation;
@@ -410,19 +432,8 @@ async function change(b,next){
   panels();showStations();
   return;
  }
- const ref=api.doc(db,'evBookings',b.id),site=api.doc(db,'evStations',b.station);
- await api.runTransaction(db,async tx=>{
-  const booking=(await tx.get(ref)).data(),station=(await tx.get(site)).data();
-  if(booking.state!==b.state||!actions(booking.state,user.uid===booking.host).includes(next))throw Error('Booking changed. Refresh and try again.');
-  if(next==='accepted'){
-   if(!station.enabled||station.lock)throw Error('This charger is paused or reserved.');
-   tx.update(site,{lock:b.id});
-  }else if(['completed','cancelled'].includes(next)&&booking.state!=='pending'){
-   if(station.lock!==b.id)throw Error('This reservation changed.');
-   tx.update(site,{lock:''});
-  }
-  tx.update(ref,{state:next,updated:api.serverTimestamp()});
- });
+ await apiRequest(`/api/bookings/${encodeURIComponent(b.id)}`,{method:'PATCH',body:JSON.stringify({state:next})});
+ await refreshRemoteData();
 }
 function button(parent,label,fn){
  const btn=document.createElement('button');btn.textContent=label;
@@ -438,12 +449,12 @@ function panels(){
    if(id==='mine'){
     card.innerHTML=`<h3>${esc(b.name)}</h3><p>${esc(b.address)} · ${esc(b.connector)} · ${b.lock?'Reserved':b.enabled?'Open':'Paused'}</p>`;
     if(!b.lock)button(card,b.enabled?'Pause':'Reopen',()=>{
-     if(demoMode)throw Error('Local demo preview only. Sign in with an email link to change chargers.');
-     return api.updateDoc(api.doc(db,'evStations',b.id),{enabled:!b.enabled});
+     if(demoMode)throw Error('Local demo preview only. Sign in with a verification code to change chargers.');
+     return apiRequest(`/api/stations/${encodeURIComponent(b.id)}`,{method:'PATCH',body:JSON.stringify({enabled:!b.enabled})});
     });
    }else{
     const c=hosts.find(s=>s.id===b.station);
-    card.innerHTML=`<h3>${esc(c?.name||'Charging request')}</h3><span class="pill">${esc(b.state)}</span><p>${b.minutes} min · ${esc(b.created?.toDate().toLocaleString()||'Sending…')} · Ref ${esc(b.id.slice(0,6))}</p><div class="row"></div>`;
+    card.innerHTML=`<h3>${esc(c?.name||'Charging request')}</h3><span class="pill">${esc(b.state)}</span><p>${b.minutes} min · ${esc(dateValue(b.created).toLocaleString())} · Ref ${esc(b.id.slice(0,6))}</p><div class="row"></div>`;
     for(const next of actions(b.state,id==='incoming')){
      const label={accepted:'Accept',cancelled:id==='incoming'&&b.state==='pending'?'Decline':'Cancel',active:'Start session',completed:'Complete session'}[next];
      if(card.lastElementChild)button(card.lastElementChild,label,()=>change(b,next));
@@ -478,70 +489,57 @@ function panels(){
   });
  }
 }
+async function refreshRemoteData(){
+ if(!user||demoMode)return;
+ const [stationResult,bookingResult]=await Promise.all([
+  apiRequest('/api/stations'),
+  apiRequest('/api/bookings')
+ ]);
+ hosts=stationResult.items||[];
+ const allBookings=bookingResult.items||[];
+ requests=allBookings.filter(item=>item.driver===user.uid);
+ received=isHostUser()&&user.roles?.includes('admin')
+  ?allBookings
+  :allBookings.filter(item=>item.host===user.uid);
+ panels();showStations();
+}
+async function openAuthenticatedApp(){
+ $('auth-screen').hidden=true;
+ document.querySelector('header').hidden=false;
+ document.querySelector('main').hidden=false;
+ $('notice').textContent='';
+ setProfileButton();
+ showRoleDashboard(user);
+ await refreshRemoteData();
+ if(pollTimer)clearInterval(pollTimer);
+ pollTimer=setInterval(()=>refreshRemoteData().catch(report),8000);
+}
 async function connect(){
- panels();
- if(!config){
-  if(!localPreviewAvailable()){
-   $('auth-config-warning').textContent='Connect Firebase before signing in. Add the web configuration in Mobile/www/firebase-config.js.';
-   $('auth-config-warning').hidden=false;
-  }
+ setupAuthForms();
+ if(localPreviewAvailable()){
+  panels();
   return;
  }
- if(!window.isSecureContext){$('auth-config-warning').textContent='Sign-in requires HTTPS or localhost.';$('auth-config-warning').hidden=false;return}
- const [core,a,f]=await Promise.all(['app','auth','firestore'].map(name=>import(`https://www.gstatic.com/firebasejs/11.10.0/firebase-${name}.js`)));
- const app=core.initializeApp(config);api=f;authAPI=a;auth=a.getAuth(app);db=f.getFirestore(app);
- await auth.authStateReady();
- if(a.isSignInWithEmailLink(auth,window.location.href)){
-  let email=window.localStorage.getItem(pendingSignInEmailKey);
-  if(!email)email=window.prompt('Confirm the email address that received this sign-in link.');
-  if(!email)throw Error('Enter the email address that received the sign-in link to continue.');
-  const credential=await a.signInWithEmailLink(auth,email.trim().toLowerCase(),window.location.href);
-  const displayName=window.localStorage.getItem(pendingSignInNameKey);
-  if(displayName&&!credential.user.displayName)await a.updateProfile(credential.user,{displayName});
-  window.localStorage.removeItem(pendingSignInEmailKey);
-  window.localStorage.removeItem(pendingSignInNameKey);
-  window.history.replaceState({},document.title,window.location.pathname);
+ if(!window.isSecureContext){
+  $('auth-config-warning').textContent='Sign-in requires HTTPS.';
+  $('auth-config-warning').hidden=false;
+  return;
  }
- let emailVerifiedOnReturn=false;
- const actionParams=new URLSearchParams(window.location.search);
- if(actionParams.get('mode')==='verifyAndChangeEmail'){
-  const code=actionParams.get('oobCode');
-  if(!code)throw Error('The email verification link is incomplete.');
-  await a.applyActionCode(auth,code);
-  if(auth.currentUser){
-   await a.reload(auth.currentUser);
-   await a.getIdToken(auth.currentUser,true);
-   user=auth.currentUser;
+ if(sessionToken){
+  try{
+   const result=await apiRequest('/api/auth/me');
+   user=result.user;
+   await openAuthenticatedApp();
+   return;
+  }catch(error){
+   window.localStorage.removeItem(sessionKey);
+   sessionToken=null;
+   if(!/session expired|sign in|account not found/i.test(error.message))report(error);
   }
-  window.history.replaceState({},document.title,window.location.pathname);
-  emailVerifiedOnReturn=true;
  }
- if(emailVerifiedOnReturn&&!auth.currentUser)$('auth-status').textContent='Email verified. Enter your email to sign in.';
- a.onAuthStateChanged(auth,u=>{
-  if(demoMode)return;
-  subscriptions.forEach(stop=>stop());subscriptions=[];hosts=[];requests=[];received=[];user=u;
-  $('auth-screen').hidden=Boolean(u);document.querySelector('header').hidden=!u;document.querySelector('main').hidden=!u;
-  if(u){user=u;setProfileButton()}else if($('account')){$('account').textContent='?';$('account').setAttribute?.('aria-label','Sign in')}
-  $('notice').textContent='';
-  if(u){
-   showRoleDashboard(u);
-   if(emailVerifiedOnReturn&&isHostUser(u))$('notice').textContent='Email verified. Host access is enabled.';
-  }else stopLocationTracking();
-  panels();showStations();
-  if(!u)return;
-  const watch=(q,set,after)=>subscriptions.push(f.onSnapshot(q,snap=>{
-   if(user!==u)return;
-   const items=snap.docs.map(d=>({...d.data(),id:d.id})).sort((x,y)=>(y.created?.seconds||0)-(x.created?.seconds||0));
-   set(items);panels();showStations();after?.(items);
-  },report));
-  hostSnapshotLoaded=false;hostIds=new Set();
-  watch(f.collection(db,'evStations'),x=>hosts=x,items=>{
-   const added=items.some(c=>!hostIds.has(c.id));
-   hostIds=new Set(items.map(c=>c.id));
-   if((!hostSnapshotLoaded||added)&&!hasLocationFix)fitAllStations();
-   hostSnapshotLoaded=true;
-  });
-  for(const field of ['driver','host'])watch(f.query(f.collection(db,'evBookings'),f.where(field,'==',u.uid)),x=>{if(field==='driver')requests=x;else received=x});
- });
+ $('auth-screen').hidden=false;
+ document.querySelector('header').hidden=true;
+ document.querySelector('main').hidden=true;
+ panels();
 }
-setupAuthForms();connect().catch(report);
+connect().catch(report);
