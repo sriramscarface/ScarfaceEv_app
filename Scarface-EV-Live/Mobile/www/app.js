@@ -39,10 +39,8 @@ function setProfileButton(){
  const label=isHostUser()?'Admin':user?.displayName||user?.email||'Account';
  if($('account')){
   $('account').setAttribute?.('aria-label',label);
-  if(demoMode||document.body?.classList?.contains?.('admin-mode')){
-   const initial=(label.trim().charAt(0)||'?').toUpperCase();
-   $('account').innerHTML=`<span>${esc(initial)}</span><b>Admin</b><i>›</i>`;
-  }else $('account').textContent=(label.trim().charAt(0)||'?').toUpperCase();
+  const initial=(label.trim().charAt(0)||'?').toUpperCase();
+  $('account').innerHTML=`<span>${esc(initial)}</span>${isHostUser()?'<b>Admin</b><i>›</i>':''}`;
  }
 }
 function showRoleDashboard(u){
@@ -53,13 +51,17 @@ function showRoleDashboard(u){
  if(hostNav)hostNav.hidden=!admin;
  if($('register'))$('register').hidden=!admin||demoMode;
  if($('add'))$('add').hidden=!admin||demoMode;
- if($('menu-toggle'))$('menu-toggle').hidden=!admin;
- if($('admin-sidebar'))$('admin-sidebar').hidden=!admin;
+ if($('menu-toggle'))$('menu-toggle').hidden=false;
+ if($('admin-sidebar'))$('admin-sidebar').hidden=false;
+ if($('admin-menu'))$('admin-menu').hidden=!admin;
+ if($('customer-menu'))$('customer-menu').hidden=admin;
  document.body?.classList?.toggle?.('admin-mode',admin);
+ document.body?.classList?.toggle?.('customer-mode',!admin);
+ document.body?.classList?.add?.('dashboard-mode');
  closeAdminMenu();
  if(admin){
   document.querySelectorAll('[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage==='dashboard'));
- }else closeAdminMenu();
+ }else document.querySelectorAll('[data-customer-page]').forEach(item=>item.classList.toggle('on',item.dataset.customerPage==='dashboard'));
  navigate(admin?'host':'customer');
 }
 const report=e=>{
@@ -101,6 +103,21 @@ document.querySelectorAll('[data-admin-page]').forEach(button=>{
   else if(pageName==='settings')modal('Settings','<p>Application settings will be available here.</p>');
  };
 });
+document.querySelectorAll('[data-customer-page]').forEach(button=>{
+ button.onclick=()=>{
+  const pageName=button.dataset.customerPage;
+  document.querySelectorAll('[data-customer-page]').forEach(item=>item.classList.toggle('on',item===button));
+  closeAdminMenu();
+  if(pageName==='dashboard')navigate('customer');
+  else if(pageName==='stations')navigate('explore');
+  else if(pageName==='requests')navigate('trips');
+  else if(pageName==='previous')navigate('previous');
+  else if(pageName==='profile')openProfile();
+  else if(pageName==='about')openAbout();
+  else if(pageName==='support')openSupport();
+  else if(pageName==='settings')openSettings();
+ };
+});
 $('admin-logout').onclick=()=>{
  closeAdminMenu();
  if(demoMode){location.reload();return}
@@ -112,13 +129,18 @@ function navigate(p){
  if(p==='host'&&!isHostUser())p='customer';
  if(p==='customer'&&isHostUser())p='host';
  page=p;
- for(const id of ['customer','explore','host','trips'])$(id).hidden=p!==id;
+ const customerWorkspace=p==='customer'||p==='explore';
+ $('customer').hidden=!customerWorkspace;
+ $('explore').hidden=!customerWorkspace;
+ $('host').hidden=p!=='host';
+ $('trips').hidden=p!=='trips';
+ $('previous').hidden=p!=='previous';
  document.querySelectorAll('.role-nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
- if(p==='customer'){
-  $('customer')?.classList?.add?.('customer-dashboard');
-  refreshCustomerDashboard();
- }
- if(p==='explore'){
+ document.querySelectorAll('[data-customer-page]').forEach(item=>{
+  const target=item.dataset.customerPage;
+  item.classList.toggle('on',target===(p==='customer'?'dashboard':p==='explore'?'stations':p==='trips'?'requests':p));
+ });
+ if(customerWorkspace){
   setupMap();map?.invalidateSize();
   nearby();
   if(locationWatchId===null)startLocationTracking();
@@ -126,33 +148,7 @@ function navigate(p){
  }
  window.scrollTo(0,0);
 }
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
-if($('customer-explore'))$('customer-explore').onclick=()=>navigate('explore');
-if($('customer-bookings'))$('customer-bookings').onclick=()=>navigate('trips');
-function refreshCustomerDashboard(){
- const hour=new Date().getHours();
- if($('day-period'))$('day-period').textContent=hour<12?'morning':hour<18?'afternoon':'evening';
- const name=user?.displayName||user?.email||'Customer';
- if($('customer-avatar'))$('customer-avatar').textContent=name.trim().charAt(0).toUpperCase();
- if($('customer-location'))$('customer-location').textContent=hasLocationFix?'Live GPS location enabled':'Use live GPS to find chargers near you';
- const active=requests.find(b=>['active','accepted'].includes(b.state));
- if($('customer-active-status'))$('customer-active-status').textContent=active
-  ?`${active.state==='active'?'Charging active':'Booking confirmed'} · Ref ${active.id.slice(0,6).toUpper}`:'No active booking';
- const target=$('customer-nearby');
- if(!target)return;
- const nearbyStations=[...hosts,...directory].filter(c=>km(c)<=+$('radius').value).sort((a,b)=>km(a)-km(b)).slice(0,4);
- target.replaceChildren();
- if(!nearbyStations.length){
-  target.innerHTML='<p>No nearby stations found yet. Open the map or use live GPS.</p>';
-  return;
- }
- nearbyStations.forEach(c=>{
-  const card=document.createElement('article');card.className='nearby-card';
-  card.innerHTML=`<div class="row"><b>${esc(c.name)}</b><small>${km(c).toFixed(1)} km</small></div><small>${esc(c.connector||'Connector details pending')}</small><span class="pill">${esc(stationStatus(c))}</span>`;
-  const viewButton=document.createElement('button');viewButton.textContent='View station';viewButton.onclick=()=>details(c);card.append(viewButton);
-  target.append(card);
- });
-}
+document.querySelectorAll('.role-nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
 function km(c){
  const r=Math.PI/180,[a,b]=centre;
  const h=Math.sin((a-c.lat)*r/2)**2+Math.cos(a*r)*Math.cos(c.lat*r)*Math.sin((b-c.lon)*r/2)**2;
@@ -312,6 +308,7 @@ function setupMap(){
  $('city').onchange=e=>{if(e.target.value){manualSearchCentre=true;moveSearchCentre(...cities[e.target.value],e.target.value)}e.target.value=''};
  $('radius').onchange=()=>moveSearchCentre(...centre,'Current search area');
  $('search').onclick=()=>{manualSearchCentre=true;const p=map?.getCenter().wrap();moveSearchCentre(...(p?[p.lat,p.lng]:centre),'Selected on map')};
+ $('search-filter').onclick=showStations;
  $('gps').onclick=()=>locationWatchId!==null?stopLocationTracking():startLocationTracking();
  $('filter').oninput=$('only').onchange=showStations;
  $('charger-type').onchange=$('availability-filter').onchange=showStations;
@@ -523,20 +520,6 @@ function openWallet(){
  $('add-money').onclick=()=>report(Error('Wallet top-up will be available when payment integration is enabled.'));
  $('wallet-history').onclick=()=>navigate('trips');
 }
-document.querySelectorAll('[data-customer-action]').forEach(button=>{
- button.onclick=()=>{
-  const action=button.dataset.customerAction;
-  if(action==='find')navigate('explore');
-  else if(action==='bookings')navigate('trips');
-  else if(action==='profile')openProfile();
-  else if(action==='wallet')openWallet();
-  else if(action==='support')openSupport();
-  else if(action==='about')openAbout();
-  else if(action==='settings')openSettings();
- };
-});
-$('customer-profile-shortcut').onclick=openProfile;
-$('customer-view-booking').onclick=()=>navigate('trips');
 function addStation(){
  if(demoMode){report(Error('Local demo preview only. Sign in with a verification code to publish a charger.'));return}
  if(!user)return account();
@@ -578,7 +561,9 @@ function button(parent,label,fn){
 }
 function panels(){
  const visibleStations=hosts.filter(c=>c.owner===user?.uid||(demoMode&&isHostUser()&&c.owner==='demo-host'));
- for(const [id,items] of [['jobs',requests],['incoming',received],['mine',visibleStations]]){
+ const currentBookings=requests.filter(item=>['pending','accepted','active'].includes(item.state));
+ const previousBookings=requests.filter(item=>['declined','cancelled','completed'].includes(item.state));
+ for(const [id,items] of [['jobs',currentBookings],['previous-list',previousBookings],['incoming',received],['mine',visibleStations]]){
   const target=$(id);if(!target)continue;
   let displayItems=items;
   if(id==='jobs'){

@@ -132,6 +132,56 @@ body.admin-mode #incoming article .row{justify-content:flex-start;gap:8px}
  body.admin-mode #incoming article{padding:15px}
 }
 
+body.dashboard-mode{background:#dae7dc}
+body.dashboard-mode #app-header{position:sticky;top:0;z-index:1000;height:82px;padding:14px 4%;grid-template-columns:52px minmax(0,1fr) 52px;background:#eaf2eb;border-bottom:1px solid #cedbd0}
+body.dashboard-mode .dashboard-title{display:flex!important;justify-self:center;line-height:1}
+body.dashboard-mode .dashboard-title strong{font-size:23px;letter-spacing:-.03em}
+body.dashboard-mode .profile-button{width:44px;height:44px;min-width:44px;max-width:none;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:#b8cfbe;color:#173e34;font-weight:800}
+body.dashboard-mode .profile-button span{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#b8cfbe;font-weight:900}
+body.dashboard-mode .profile-button b,body.dashboard-mode .profile-button i{display:none}
+body.dashboard-mode #menu-toggle{display:flex!important}
+body.dashboard-mode #admin-sidebar{position:fixed!important;top:0!important;left:0!important;bottom:0!important;width:min(300px,88vw)!important;height:100dvh;max-height:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:22px 16px env(safe-area-inset-bottom);transform:translateX(-105%);z-index:2100}
+body.dashboard-mode #admin-sidebar.open{transform:translateX(0)}
+body.dashboard-mode #menu-overlay{position:fixed!important;inset:0!important;z-index:2050!important;width:100%!important;height:100%!important;background:rgba(38,67,56,.30)!important;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+body.dashboard-mode main{width:100%;max-width:none;padding:26px 4% 40px;background:#dae7dc}
+body.dashboard-mode footer{display:none}
+body.dashboard-mode .side-link.on{background:#e8f4eb;color:#08734f}
+body.customer-mode #customer{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent}
+body.customer-mode #explore{width:100%;max-width:1120px;margin:0 auto}
+.customer-page-heading{margin:0 0 18px}
+.customer-page-heading h1{margin:3px 0 0}
+.customer-search{display:flex;align-items:center;gap:8px;max-width:760px;margin:0 0 14px;padding:5px 6px 5px 15px;border:1px solid #c8d8cc;border-radius:15px;background:#eff5ef}
+.customer-search>span{font-size:27px;line-height:1;color:#628074}
+.customer-search input{flex:1;min-width:0;padding:10px 6px;border:0;background:transparent;outline:none}
+.customer-search button{min-width:96px}
+.customer-map-controls{justify-content:flex-start;gap:8px;margin:0 0 10px}
+.customer-map-controls>*{min-width:140px}
+.customer-map-controls #register{margin-left:auto}
+body.customer-mode #map{width:100%;height:clamp(340px,52vh,620px);margin:14px 0 22px;border:1px solid #c5d5c9;border-radius:18px}
+.nearby-results{max-width:960px}
+.nearby-results>.row{align-items:center}
+.nearby-results h2{margin:0}
+.nearby-results #stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nearby-results .station{margin:0;min-height:125px;background:#eaf1e9;border-color:#c5d5c9}
+body.customer-mode #trips,body.customer-mode #previous{max-width:960px;margin:0 auto;padding:0}
+body.customer-mode #jobs,body.customer-mode #previous-list{display:grid;gap:12px}
+body.customer-mode #jobs article,body.customer-mode #previous-list article{margin:0;background:#eaf1e9;border-color:#c5d5c9}
+
+@media(max-width:830px){
+ body.dashboard-mode #app-header{height:72px;padding:10px 12px;grid-template-columns:44px minmax(0,1fr) 44px}
+ body.dashboard-mode .dashboard-title strong{font-size:20px}
+ body.dashboard-mode .profile-button,body.dashboard-mode .profile-button span{width:42px;height:42px;min-width:42px;max-width:none}
+ body.dashboard-mode main{padding:18px 13px 32px}
+ .customer-page-heading{margin-bottom:13px}
+ .customer-page-heading h1{font-size:25px}
+ .customer-search{max-width:none;margin-bottom:10px}
+ .customer-search button{min-width:74px;padding:10px}
+ .customer-map-controls{gap:6px}
+ .customer-map-controls>*{flex:1;min-width:calc(50% - 6px);font-size:14px;padding:10px}
+ .customer-map-controls #register{margin-left:0}
+ body.customer-mode #map{height:43vh;min-height:300px;margin:10px 0 18px}
+ .nearby-results #stations{grid-template-columns:1fr}
+}
 /* Customer dashboard */
 #customer{max-width:none;width:100%}#customer.customer-dashboard{padding:0;background:transparent;border:0}
 .customer-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.customer-heading h1{margin:2px 0}.customer-heading p:last-child{margin:4px 0 0}
@@ -147,3 +197,6 @@ body.admin-mode #incoming article .row{justify-content:flex-start;gap:8px}
 @media(max-width:830px){.customer-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quick-card{min-height:104px}.customer-content-grid{grid-template-columns:1fr}.customer-panel{padding:13px}#customer-nearby{grid-template-columns:1fr}.explore-filter-grid{grid-template-columns:1fr 1fr}.explore-filter-grid label{grid-column:1}.explore-filter-grid #count{grid-column:2;justify-self:end}.profile-grid,.settings-grid,.support-grid{grid-template-columns:1fr}.booking-card-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.customer-status-card{align-items:flex-start;gap:10px}.customer-status-card button{padding:8px 10px}}
 
 body.dark-theme{background:#17251f;color:#eaf3ef}body.dark-theme header,body.dark-theme main,body.dark-theme article,body.dark-theme .customer-panel,body.dark-theme dialog,body.dark-theme .station,body.dark-theme .nearby-card{background:#1e3028;color:#eaf3ef;border-color:#40564b}body.dark-theme p,body.dark-theme small,body.dark-theme footer{color:#b6c9c0}body.dark-theme input,body.dark-theme select,body.dark-theme button,body.dark-theme textarea{background:#263a31;color:#eaf3ef;border-color:#4a6257}body.dark-theme .customer-status-card,body.dark-theme .quick-card,body.dark-theme .support-grid a{background:#263a31;border-color:#40564b}
+body.dark-theme.dashboard-mode,body.dark-theme.dashboard-mode main{background:#17251f;color:#eaf3ef}
+body.dark-theme.dashboard-mode #app-header,body.dark-theme.customer-mode .customer-search{background:#1e3028;color:#eaf3ef;border-color:#40564b}
+body.dark-theme.customer-mode .nearby-results .station{background:#1e3028;color:#eaf3ef;border-color:#40564b}
