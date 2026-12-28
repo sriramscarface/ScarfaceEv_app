@@ -40,7 +40,7 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  assert.match($('notice').textContent,/demo preview only/i);
  addStation();
  assert.match($('notice').textContent,/Local demo preview only/);
- await assert.rejects(change({},'accepted'),/Local demo preview only/);
+ await change({id:'demo-request-1',station:'demo-station-1',state:'pending'},'accepted');
  demoMode=false;user=null;
  for(const email of ['sriram@scarfaceev.com','hasith@scarfaceev.com','vinaykumarpatel1126@gmail.com'])
   assert.equal(isHostUser({email,emailVerified:true}),true);

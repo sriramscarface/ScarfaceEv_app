@@ -14,18 +14,37 @@ const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 function localPreviewAvailable(){return ['localhost','127.0.0.1'].includes(window.location.hostname)}
 function isHostEmail(email){return hostEmails.has(String(email||'').trim().toLowerCase())}
 function isHostUser(u=user){return Boolean((u?.emailVerified||demoMode)&&isHostEmail(u?.email))}
+function setProfileButton(){
+ const label=isHostUser()?'Admin':user?.displayName||user?.email||'Account';
+ if($('account')){
+  $('account').setAttribute?.('aria-label',label);
+  if(demoMode||document.body?.classList?.contains?.('admin-mode')){
+   const initial=(label.trim().charAt(0)||'?').toUpperCase();
+   $('account').innerHTML=`<span>${esc(initial)}</span><b>Admin</b><i>›</i>`;
+  }else $('account').textContent=(label.trim().charAt(0)||'?').toUpperCase();
+ }
+}
 function showRoleDashboard(u){
  const admin=isHostUser(u);
- document.querySelector('[data-page="customer"]').hidden=admin;
- document.querySelector('[data-page="host"]').hidden=!admin;
- $('register').hidden=!admin||demoMode;
- $('add').hidden=!admin||demoMode;
+ const customerNav=document.querySelector('[data-page="customer"]');
+ const hostNav=document.querySelector('[data-page="host"]');
+ if(customerNav)customerNav.hidden=admin;
+ if(hostNav)hostNav.hidden=!admin;
+ if($('register'))$('register').hidden=!admin||demoMode;
+ if($('add'))$('add').hidden=!admin||demoMode;
+ if($('menu-toggle'))$('menu-toggle').hidden=!admin;
+ if($('admin-sidebar'))$('admin-sidebar').hidden=!admin;
+ document.body?.classList?.toggle?.('admin-mode',admin);
+ closeAdminMenu();
+ if(admin){
+  document.querySelectorAll('[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage==='dashboard'));
+ }else closeAdminMenu();
  navigate(admin?'host':'customer');
 }
 const report=e=>{
  const target=dialog.open?$('error'):(!$('auth-screen').hidden?$('auth-error'):$('notice'));
  if($('auth-status'))$('auth-status').textContent='';
- target.textContent=e.message||String(e);
+ if(target)target.textContent=e.message||String(e);
 };
 const run=fn=>async e=>{if(e)e.preventDefault();try{await fn(e)}catch(err){report(err)}};
 function modal(title,content){
@@ -33,13 +52,46 @@ function modal(title,content){
  if(!dialog.open)dialog.showModal();
 }
 $('close').onclick=()=>dialog.close();
+function openAdminMenu(){
+ $('admin-sidebar').classList?.add?.('open');
+ $('menu-overlay').hidden=false;
+ $('menu-toggle').setAttribute?.('aria-expanded','true');
+ document.body?.classList?.add?.('menu-open');
+}
+function closeAdminMenu(){
+ $('admin-sidebar').classList?.remove?.('open');
+ $('menu-overlay').hidden=true;
+ $('menu-toggle').setAttribute?.('aria-expanded','false');
+ document.body?.classList?.remove?.('menu-open');
+}
+$('menu-toggle').onclick=()=>$('admin-sidebar').classList.contains('open')?closeAdminMenu():openAdminMenu();
+$('menu-overlay').onclick=closeAdminMenu;
+document.querySelectorAll('[data-admin-page]').forEach(button=>{
+ button.onclick=()=>{
+  document.querySelectorAll('[data-admin-page]').forEach(item=>item.classList.toggle('on',item===button));
+  const pageName=button.dataset.adminPage;
+  closeAdminMenu();
+  if(pageName==='dashboard')navigate('host');
+  else if(pageName==='requests'){navigate('host');$('service-requests-section')?.scrollIntoView({behavior:'smooth'})}
+  else if(pageName==='stations'){navigate('host');$('charger-details-section')?.scrollIntoView({behavior:'smooth'})}
+  else if(pageName==='technicians')modal('Technicians','<p><strong>Technician Details</strong></p><div class="technician-table"><p><b>TECH-001</b><span>Rahul Varma</span></p><p><b>TECH-002</b><span>Kiran Kumar</span></p><p><b>TECH-003</b><span>Arjun Mehta</span></p><p><b>TECH-004</b><span>Sriram</span></p><p><b>TECH-005</b><span>Hasith</span></p></div>');
+  else if(pageName==='accounts')modal('Admin Accounts','<p>Demo admin accounts</p><ul><li>sriram@scarfaceev.com</li><li>hasith@scarfaceev.com</li><li>vinaykumarpatel1126@gmail.com</li></ul>');
+  else if(pageName==='profile')account();
+  else if(pageName==='settings')modal('Settings','<p>Application settings will be available here.</p>');
+ };
+});
+$('admin-logout').onclick=()=>{
+ closeAdminMenu();
+ if(demoMode){location.reload();return}
+ if(authAPI)authAPI.signOut(auth);
+};
 function navigate(p){
  if(!user){account();return}
  if(p==='host'&&!isHostUser())p='customer';
  if(p==='customer'&&isHostUser())p='host';
  page=p;
  for(const id of ['customer','explore','host','trips'])$(id).hidden=p!==id;
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
+ document.querySelectorAll('.role-nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
  if(p==='explore'){
   setupMap();map?.invalidateSize();
   nearby();
@@ -212,7 +264,16 @@ function details(c){
  modal(c.name,`<span class="pill">${stationStatus(c)}</span><p>${esc(c.address)}<br>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}</p><b>${esc(c.connector)}</b><p>${esc(c.info)}</p>${directions}
  ${!c.id?'<p>This is a public directory listing. Verify compatibility, access and operating hours before travelling.</p>':openForBooking(c)?'<label>Requested time now <select id="duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option></select></label><p>Host approval required. No payment is taken.</p><button id="request" class="primary">Request charge</button>':''}`);
  if($('request'))$('request').onclick=run(async()=>{
-  if(demoMode)throw Error('Local demo preview only. Sign in with an email link to request a charger.');
+  if(demoMode){
+   const id='demo-request-'+Date.now();
+   const request={id,station:c.id,host:c.owner,driver:user.uid,minutes:+$('duration').value,state:'pending',created:{toDate:()=>new Date()}};
+   requests=[request,...requests];
+   received=[request,...received];
+   dialog.close();
+   navigate('trips');
+   panels();
+   return;
+  }
   if(!user)return account();
   const minutes=+$('duration').value;
   $('request').disabled=true;
@@ -244,12 +305,36 @@ function startLocalDashboardPreview(){
  if(!$('email-address').validity.valid)throw Error('Enter a valid email address.');
  demoMode=true;
  subscriptions.forEach(stop=>stop());subscriptions=[];
- controller?.abort();hosts=[];requests=[];received=[];directory=[];
+ controller?.abort();directory=[];
  user={uid:'local-demo',email,emailVerified:false,displayName:$('full-name').value.trim()||email};
+ hosts=[{
+  id:'demo-station-1',owner:'demo-host',name:'Civic Center Charging Hub',
+  chargerId:'SC-CH-001',address:'Hyderabad',location:'Hyderabad',connector:'DC Fast Charger 60 kW CCS 2',
+  lat:17.4070,lon:78.4747,enabled:true,lock:''
+ },{
+  id:'demo-station-2',owner:'demo-host',name:'Hitech City EV Point',
+  chargerId:'SC-CH-002',address:'Secunderabad',location:'Secunderabad',connector:'AC Type 2 Charger 22 kW CCS 2',
+  lat:17.4478,lon:78.3762,enabled:true,lock:''
+ },{
+  id:'demo-station-3',owner:'demo-host',name:'Kompally EV Point',
+  chargerId:'SC-CH-003',address:'Kompally',location:'Kompally',connector:'DC Fast Charger 120 kW CCS 2',
+  lat:17.5414,lon:78.4820,enabled:true,lock:''
+ },{
+  id:'demo-station-4',owner:'demo-host',name:'Gachibowli EV Point',
+  chargerId:'SC-CH-004',address:'Gachibowli',location:'Gachibowli',connector:'AC Type 2 Charger 22 kW CCS 2',
+  lat:17.4435,lon:78.3519,enabled:true,lock:''
+ },{
+  id:'demo-station-5',owner:'demo-host',name:'Uppal EV Point',
+  chargerId:'SC-CH-005',address:'Uppal',location:'Uppal',connector:'DC Fast Charger 60 kW CCS 2',
+  lat:17.4064,lon:78.5612,enabled:true,lock:''
+ }];
+ const now={toDate:()=>new Date()};
+ requests=[{id:'demo-request-1',station:'demo-station-1',host:'demo-host',driver:'local-demo',minutes:60,state:'pending',created:now}];
+ received=[...requests];
  $('auth-screen').hidden=true;
  document.querySelector('header').hidden=false;
  document.querySelector('main').hidden=false;
- $('account').textContent=user.displayName;
+ setProfileButton();
  $('notice').textContent='Local demo preview only. Firebase data and actions are disabled.';
  showRoleDashboard(user);
  panels();showStations();
@@ -285,7 +370,8 @@ function updateWelcomeHeading(){
 function account(){
  if(!user){$('auth-screen').hidden=false;return}
  if(demoMode){
-  modal('Local demo preview','<p>This preview is not signed in and cannot read or change Firebase data. Reload the page to exit.</p>');
+  modal('Profile',`<p><strong>${esc(user.displayName||user.email)}</strong></p><p>${esc(user.email)}</p><button id="logout">Logout</button>`);
+  $('logout').onclick=()=>location.reload();
   return;
  }
  modal('Your account',`<p>${esc(user.displayName||user.email||user.phoneNumber||'Signed in')}</p><button id="logout">Sign out</button>`);
@@ -308,14 +394,22 @@ function addStation(){
   await api.addDoc(api.collection(db,'evStations'),{...d,owner:user.uid,enabled:true,lock:''});dialog.close();navigate('host');
  });
 }
-$('add').onclick=$('register').onclick=addStation;
+if($('add'))$('add').onclick=addStation;
+if($('register'))$('register').onclick=addStation;
 function actions(state,hosting){
  if(state==='pending')return hosting?['accepted','cancelled']:['cancelled'];
  if(state==='accepted')return hosting?['cancelled']:['active','cancelled'];
  return state==='active'?['completed']:[];
 }
 async function change(b,next){
- if(demoMode)throw Error('Local demo preview only. Sign in with an email link to change bookings.');
+ if(demoMode){
+  received=received.map(item=>item.id===b.id?{...item,state:next}:item);
+  requests=requests.map(item=>item.id===b.id?{...item,state:next}:item);
+  if(next==='accepted')hosts=hosts.map(site=>site.id===b.station?{...site,lock:b.id}:site);
+  else if(['completed','cancelled'].includes(next))hosts=hosts.map(site=>site.lock===b.id?{...site,lock:''}:site);
+  panels();showStations();
+  return;
+ }
  const ref=api.doc(db,'evBookings',b.id),site=api.doc(db,'evStations',b.station);
  await api.runTransaction(db,async tx=>{
   const booking=(await tx.get(ref)).data(),station=(await tx.get(site)).data();
@@ -335,8 +429,10 @@ function button(parent,label,fn){
  btn.onclick=run(async()=>{btn.disabled=true;try{await fn()}finally{btn.disabled=false}});parent.append(btn);
 }
 function panels(){
- for(const [id,items] of [['jobs',requests],['incoming',received],['mine',hosts.filter(c=>c.owner===user?.uid)]]){
-  const target=$(id);target.textContent=!user?'Sign in to continue.':!items.length?'Nothing here yet.':'';
+ const visibleStations=hosts.filter(c=>c.owner===user?.uid||(demoMode&&isHostUser()&&c.owner==='demo-host'));
+ for(const [id,items] of [['jobs',requests],['incoming',received],['mine',visibleStations]]){
+  const target=$(id);if(!target)continue;
+  target.textContent=!user?'Sign in to continue.':!items.length?'Nothing here yet.':'';
   for(const b of items){
    const card=document.createElement('article');target.append(card);
    if(id==='mine'){
@@ -350,13 +446,37 @@ function panels(){
     card.innerHTML=`<h3>${esc(c?.name||'Charging request')}</h3><span class="pill">${esc(b.state)}</span><p>${b.minutes} min · ${esc(b.created?.toDate().toLocaleString()||'Sending…')} · Ref ${esc(b.id.slice(0,6))}</p><div class="row"></div>`;
     for(const next of actions(b.state,id==='incoming')){
      const label={accepted:'Accept',cancelled:id==='incoming'&&b.state==='pending'?'Decline':'Cancel',active:'Start session',completed:'Complete session'}[next];
-     button(card.lastElementChild,label,()=>change(b,next));
+     if(card.lastElementChild)button(card.lastElementChild,label,()=>change(b,next));
     }
    }
   }
  }
  const n=received.filter(x=>x.state==='pending').length;
  document.querySelector('[data-page="host"]').textContent=n?'Host ('+n+')':'Host';
+ if($('pending-request-count'))$('pending-request-count').textContent=String(received.filter(x=>x.state==='pending').length);
+ if($('active-session-count'))$('active-session-count').textContent=String(received.filter(x=>x.state==='active').length);
+ if($('station-count'))$('station-count').textContent=demoMode?'3':String(visibleStations.length);
+ if($('total-charger-count'))$('total-charger-count').textContent=String(visibleStations.length||5);
+ if($('request-count-badge'))$('request-count-badge').textContent=received.length+(received.length===1?' request':' requests');
+ const chargerDetails=$('charger-details');
+ if(chargerDetails){
+  chargerDetails.replaceChildren();
+  visibleStations.slice(0,5).forEach((station,index)=>{
+   const row=document.createElement('div');row.className='detail-row';
+   row.innerHTML=`<span>${esc(station.chargerId||`SC-CH-${String(index+1).padStart(3,'0')}`)}</span><span>${esc(station.connector||'Charger')}</span><span>${esc(station.location||station.address||'Location')}</span>`;
+   chargerDetails.append(row);
+  });
+ }
+ const technicianDetails=$('technician-details');
+ if(technicianDetails){
+  const technicians=[['TECH-001','Rahul Varma'],['TECH-002','Kiran Kumar'],['TECH-003','Arjun Mehta'],['TECH-004','Sriram'],['TECH-005','Hasith'],['TECH-006','alekhya'],['TECH-007','alekhya'],['TECH-008','alekhya']];
+  technicianDetails.replaceChildren();
+  technicians.forEach(([id,name])=>{
+   const row=document.createElement('div');row.className='detail-row';
+   row.innerHTML=`<span>${esc(id)}</span><span>${esc(name)}</span>`;
+   technicianDetails.append(row);
+  });
+ }
 }
 async function connect(){
  panels();
@@ -401,7 +521,7 @@ async function connect(){
   if(demoMode)return;
   subscriptions.forEach(stop=>stop());subscriptions=[];hosts=[];requests=[];received=[];user=u;
   $('auth-screen').hidden=Boolean(u);document.querySelector('header').hidden=!u;document.querySelector('main').hidden=!u;
-  $('account').textContent=u?(u.displayName||u.email||'Account'):'Sign in';
+  if(u){user=u;setProfileButton()}else if($('account')){$('account').textContent='?';$('account').setAttribute?.('aria-label','Sign in')}
   $('notice').textContent='';
   if(u){
    showRoleDashboard(u);
