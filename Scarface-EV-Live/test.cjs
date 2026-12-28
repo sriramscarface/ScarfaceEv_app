@@ -2,6 +2,14 @@ const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('nod
 const src=fs.readFileSync(__dirname+'/Mobile/www/app.js','utf8');
 const authHtml=fs.readFileSync(__dirname+'/Mobile/www/index.html','utf8');
 assert.doesNotMatch(authHtml,/phone-auth|phone-login|otp-login|Login with mobile number/);
+for(const [page,label] of [
+ ['dashboard','Dashboard'],['requests','Booking Request'],['stations','Nearby Stations'],
+ ['previous','Previous bookings'],['about','About Us'],['support','Support'],
+ ['settings','Settings'],['profile','Profile']
+]){
+ assert.match(authHtml,new RegExp(`data-customer-page="${page}"[^>]*>[\\s\\S]*?${label}`));
+}
+assert.ok(authHtml.indexOf('class="customer-search"')<authHtml.indexOf('id="map"'),'customer search should appear before the station map');
 const nodes={},get=id=>nodes[id]??={value:id==='radius'?'5':'',add(){},append(){},replaceChildren(){}};
 const testState={fetchCount:0,otpRequests:0};
 const storedValues=new Map();
@@ -37,6 +45,11 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  assert.equal($('add').hidden,true,'local demo should not allow publishing');
  $('email-address').value='driver@example.com';startLocalDashboardPreview();
  assert.equal(page,'customer');
+ assert.equal($('customer').hidden,false);
+ assert.equal($('explore').hidden,false);
+ navigate('trips');assert.equal($('trips').hidden,false);
+ navigate('previous');assert.equal($('previous').hidden,false);
+ navigate('customer');assert.equal($('customer').hidden,false);
  assert.equal($('register').hidden,true,'local demo should not allow publishing');
  assert.match($('notice').textContent,/demo preview only/i);
  addStation();
