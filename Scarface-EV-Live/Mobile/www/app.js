@@ -115,7 +115,7 @@ function navigate(p){
  for(const id of ['customer','explore','host','trips'])$(id).hidden=p!==id;
  document.querySelectorAll('.role-nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
  if(p==='customer'){
-  $('customer')?.classList.add('customer-dashboard');
+  $('customer')?.classList?.add?.('customer-dashboard');
   refreshCustomerDashboard();
  }
  if(p==='explore'){
@@ -127,8 +127,8 @@ function navigate(p){
  window.scrollTo(0,0);
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
-$('customer-explore').onclick=()=>navigate('explore');
-$('customer-bookings').onclick=()=>navigate('trips');
+if($('customer-explore'))$('customer-explore').onclick=()=>navigate('explore');
+if($('customer-bookings'))$('customer-bookings').onclick=()=>navigate('trips');
 function refreshCustomerDashboard(){
  const hour=new Date().getHours();
  if($('day-period'))$('day-period').textContent=hour<12?'morning':hour<18?'afternoon':'evening';
@@ -148,8 +148,8 @@ function refreshCustomerDashboard(){
  }
  nearbyStations.forEach(c=>{
   const card=document.createElement('article');card.className='nearby-card';
-  card.innerHTML=`<div class="row"><b>${esc(c.name)}</b><small>${km(c).toFixed(1)} km</small></div><small>${esc(c.connector||'Connector details pending')}</small><span class="pill">${esc(stationStatus(c))}</span><button>View station</button>`;
-  card.querySelector('button').onclick=()=>details(c);
+  card.innerHTML=`<div class="row"><b>${esc(c.name)}</b><small>${km(c).toFixed(1)} km</small></div><small>${esc(c.connector||'Connector details pending')}</small><span class="pill">${esc(stationStatus(c))}</span>`;
+  const viewButton=document.createElement('button');viewButton.textContent='View station';viewButton.onclick=()=>details(c);card.append(viewButton);
   target.append(card);
  });
 }
@@ -423,7 +423,7 @@ function startLocalDashboardPreview(){
  panels();showStations();
 }
 function setupAuthForms(){
- if(localPreviewAvailable()){
+ if(localPreviewAvailable()||!apiBase){
   $('auth-description').textContent='Local demo: enter an email to open a dashboard. Backend data is not changed.';
   $('send-link').textContent='Continue to dashboard';
  }
@@ -438,12 +438,13 @@ function setupAuthForms(){
   const button=$('send-link');
   button.disabled=true;
   try{
-   if(localPreviewAvailable())startLocalDashboardPreview();
+   if(localPreviewAvailable()||!apiBase)startLocalDashboardPreview();
    else if(otpRequested)await verifyOtp();
    else await requestOtp();
   }
   finally{button.disabled=false}
  });
+ updateContinueState();
 }
 function updateWelcomeHeading(){
  const input=$('email-address');
@@ -602,28 +603,29 @@ function panels(){
     });
    }else{
     const c=hosts.find(s=>s.id===b.station);
-    card.innerHTML=`<h3>${esc(c?.name||'Charging request')}</h3><span class="pill">${esc(b.state)}</span><p>${esc(c?.address||'Address unavailable')}</p><div class="booking-card-meta"><span>Booking ID<b>${esc(b.id.slice(0,10))}</b></span><span>Duration<b>${b.minutes} min</b></span><span>Payment<b>₹${Math.round(b.minutes/60*500)} · Pending</b></span><span>Session<b>Not recorded</b></span></div><p>Scheduled · ${esc(dateValue(b.created).toLocaleString())}</p><div class="row"></div>`;
+    card.innerHTML=`<h3>${esc(c?.name||'Charging request')}</h3><span class="pill">${esc(b.state)}</span><p>${esc(c?.address||'Address unavailable')}</p><div class="booking-card-meta"><span>Booking ID<b>${esc(b.id.slice(0,10))}</b></span><span>Duration<b>${b.minutes} min</b></span><span>Payment<b>₹${Math.round(b.minutes/60*500)} · Pending</b></span><span>Session<b>Not recorded</b></span></div><p>Scheduled · ${esc(dateValue(b.created).toLocaleString())}</p>`;
+    const actionRow=document.createElement('div');actionRow.className='row';card.append(actionRow);
     if(id==='jobs'){
-     button(card.querySelector('.row'),'Directions',()=>window.open(directionsUrl(currentLocation||centre,c||{lat:17.385,lon:78.4867}),'_blank','noopener'));
+     button(actionRow,'Directions',()=>window.open(directionsUrl(currentLocation||centre,c||{lat:17.385,lon:78.4867}),'_blank','noopener'));
      if(['accepted','active'].includes(b.state)){
-      button(card.querySelector('.row'),'Show QR',()=>modal('Booking QR',`<div style="text-align:center"><div style="width:180px;height:180px;margin:12px auto;padding:16px;border:12px solid #173e34;background:white;display:grid;place-items:center;font-size:18px;font-weight:800">QR<br>${esc(b.id.slice(0,8).toUpperCase())}</div><p>Present this code at the supported charging station for check-in.</p></div>`));
+      button(actionRow,'Show QR',()=>modal('Booking QR',`<div style="text-align:center"><div style="width:180px;height:180px;margin:12px auto;padding:16px;border:12px solid #173e34;background:white;display:grid;place-items:center;font-size:18px;font-weight:800">QR<br>${esc(b.id.slice(0,8).toUpperCase())}</div><p>Present this code at the supported charging station for check-in.</p></div>`));
      }
      if(b.state==='completed'){
-      button(card.querySelector('.row'),'Download invoice',()=>modal('Invoice',`<p><b>Scarface EV invoice</b></p><p>Booking: ${esc(b.id)}</p><p>Amount: ₹${Math.round(b.minutes/60*500)}</p><p>Payment status: Pending</p><button type="button" onclick="window.print()">Print / save PDF</button>`));
-      button(card.querySelector('.row'),'Rate station',()=>modal('Rate station','<label>Rating<select id="rating"><option>5 - Excellent</option><option>4 - Good</option><option>3 - Average</option><option>2 - Poor</option><option>1 - Very poor</option></select></label><button id="submit-rating" class="primary">Submit rating</button>'));
-      button(card.querySelector('.row'),'Book again',()=>{if(c)details(c);else report(Error('Station details unavailable.'))});
+      button(actionRow,'Download invoice',()=>modal('Invoice',`<p><b>Scarface EV invoice</b></p><p>Booking: ${esc(b.id)}</p><p>Amount: ₹${Math.round(b.minutes/60*500)}</p><p>Payment status: Pending</p><button type="button" onclick="window.print()">Print / save PDF</button>`));
+      button(actionRow,'Rate station',()=>modal('Rate station','<label>Rating<select id="rating"><option>5 - Excellent</option><option>4 - Good</option><option>3 - Average</option><option>2 - Poor</option><option>1 - Very poor</option></select></label><button id="submit-rating" class="primary">Submit rating</button>'));
+      button(actionRow,'Book again',()=>{if(c)details(c);else report(Error('Station details unavailable.'))});
      }
-     button(card.querySelector('.row'),'Report issue',()=>openSupport());
+     button(actionRow,'Report issue',()=>openSupport());
     }
     if(id==='incoming'){
      for(const next of actions(b.state,true)){
       const label={accepted:'Accept',cancelled:'Decline',active:'Start session',completed:'Complete session'}[next];
-      button(card.querySelector('.row'),label,()=>change(b,next));
+      button(actionRow,label,()=>change(b,next));
      }
     }else if(id==='jobs'){
      for(const next of actions(b.state,false)){
       const label={cancelled:'Cancel',active:'Start session'}[next];
-      if(label)button(card.querySelector('.row'),label,()=>change(b,next));
+      if(label)button(actionRow,label,()=>change(b,next));
      }
     }
    }
@@ -683,7 +685,7 @@ async function openAuthenticatedApp(){
 }
 async function connect(){
  setupAuthForms();
- if(localPreviewAvailable()){
+ if(localPreviewAvailable()||!apiBase){
   panels();
   return;
  }
