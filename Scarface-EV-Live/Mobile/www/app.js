@@ -274,8 +274,6 @@ function bookingsForFilter(items,filter=bookingFilter){
   return true;
  });
 }
-$('customer-explore').onclick=()=>navigate('explore');
-$('customer-bookings').onclick=()=>navigate('trips');
 function km(c){
  const r=Math.PI/180,[a,b]=centre;
  const h=Math.sin((a-c.lat)*r/2)**2+Math.cos(a*r)*Math.cos(c.lat*r)*Math.sin((b-c.lon)*r/2)**2;
