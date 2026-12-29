@@ -16,6 +16,7 @@ assert.match(authHtml,/id="admin-station-pending-requests"/);
 assert.match(authHtml,/id="admin-station-active-requests"/);
 assert.match(authHtml,/id="admin-station-previous-requests"/);
 assert.match(authHtml,/id="admin-request-filters"/);
+for(const filter of ['all','upcoming','active','completed','cancelled','pending'])assert.match(authHtml,new RegExp(`data-booking-filter="${filter}"`));
 for(const setting of ['account','notifications','appearance','privacy','language','about','logout'])assert.match(authHtml,new RegExp(`data-setting-action="${setting}"`));
 assert.match(authHtml,/class="admin-map-preferences"/);
 assert.match(styleCss,/body\.light-theme/);
@@ -90,6 +91,17 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  assert.equal(actions('pending',false).includes('accepted'),false);
  assert.equal(actions('pending',true).join(','),'accepted,cancelled');
  assert.equal(actions('accepted',true).includes('active'),false);
+ const customerBookings=[
+  {state:'pending'},
+  {status:'accepted'},
+  {state:'active'},
+  {state:'completed'},
+  {state:'declined'}
+ ];
+ assert.equal(bookingsForFilter(customerBookings,'upcoming').length,2,'upcoming includes pending and accepted bookings');
+ assert.equal(bookingsForFilter(customerBookings,'active').length,1);
+ assert.equal(bookingsForFilter(customerBookings,'completed').length,1);
+ assert.equal(bookingsForFilter(customerBookings,'cancelled').length,1,'declined requests appear under cancelled');
  user={uid:'D',emailVerified:false};
  navigate('explore');
  const mapLayers={items:[],clearLayers(){this.items=[]}};

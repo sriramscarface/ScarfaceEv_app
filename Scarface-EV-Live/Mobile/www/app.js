@@ -6,7 +6,7 @@ let centre=cities.Hyderabad, directory=[],hosts=[],requests=[],received=[],marke
 let locationWatchId=null,hasLocationFix=false,hostSnapshotLoaded=false,hostIds=new Set(),mapInitialized=false;
 let manualSearchCentre=false;
 let adminPageHistory=[],currentAdminPage='dashboard',selectedAdminStationId=null,adminRequestFilter='all';
-let user,page='explore',pollTimer,otpRequested=false;
+let user,page='explore',pollTimer,otpRequested=false,bookingFilter='all';
 let demoMode=false;
 const sessionKey='scarfaceApiSession';
 let sessionToken=window.localStorage.getItem(sessionKey);
@@ -199,6 +199,26 @@ function navigate(p){
  window.scrollTo(0,0);
 }
 document.querySelectorAll('.role-nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
+document.querySelectorAll('[data-booking-filter]').forEach(button=>{
+ button.onclick=()=>setBookingFilter(button.dataset.bookingFilter);
+});
+function setBookingFilter(filter){
+ if(!['all','upcoming','active','completed','cancelled','pending'].includes(filter))return;
+ bookingFilter=filter;
+ document.querySelectorAll('[data-booking-filter]').forEach(button=>button.classList.toggle('on',button.dataset.bookingFilter===filter));
+ panels();
+}
+function bookingsForFilter(items,filter=bookingFilter){
+ return items.filter(item=>{
+  const state=requestState(item);
+  if(filter==='upcoming')return ['pending','accepted'].includes(state);
+  if(filter==='active')return state==='active';
+  if(filter==='completed')return state==='completed';
+  if(filter==='cancelled')return ['cancelled','declined'].includes(state);
+  if(filter==='pending')return state==='pending';
+  return true;
+ });
+}
 $('customer-explore').onclick=()=>navigate('explore');
 $('customer-bookings').onclick=()=>navigate('trips');
 function km(c){
@@ -555,8 +575,8 @@ function panels(){
  const requestItems=received.filter(request=>adminRequestFilter==='all'||requestState(request)===adminRequestFilter);
  for(const [id,items] of [['jobs',requests],['incoming',received],['mine',visibleStations]]){
   const target=$(id);if(!target)continue;
-  const visibleItems=id==='incoming'?requestItems:items;
-  target.textContent=!user?'Sign in to continue.':!visibleItems.length?(id==='incoming'&&adminRequestFilter==='pending'?'No pending requests.':id==='incoming'&&adminRequestFilter==='active'?'No active sessions.':'Nothing here yet.'):'';
+  const visibleItems=id==='incoming'?requestItems:id==='jobs'?bookingsForFilter(items):items;
+  target.textContent=!user?'Sign in to continue.':!visibleItems.length?(id==='incoming'&&adminRequestFilter==='pending'?'No pending requests.':id==='incoming'&&adminRequestFilter==='active'?'No active sessions.':id==='jobs'&&items.length?'No bookings match this filter.':'Nothing here yet.'):'';
   for(const b of visibleItems){
    const card=document.createElement('article');target.append(card);
    if(id==='mine'){
@@ -576,10 +596,19 @@ function panels(){
      const reference=requestReference(b.id);
      const chargerInfo=[c?.chargerId||b.chargerId||b.station,c?.connector||b.connector,c?.location||c?.address].filter(Boolean).join(' · ')||'Charger details unavailable';
      card.innerHTML=`<div class="admin-request-title"><h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(requestState(b))}">${esc(requestState(b)||'Unknown')}</span></div><p class="admin-request-charger"><strong>Charger:</strong> ${esc(chargerInfo)}</p><div class="admin-request-meta"><p><strong>${timeLabel}:</strong> ${esc(requestTime)}</p><p><strong>Duration:</strong> ${esc(duration)}</p><p><strong>Reference:</strong> ${esc(reference)}</p></div><div class="row admin-request-actions"></div>`;
+    }else if(id==='jobs'){
+     card.className='booking-card';
+     const slot=b.scheduledStartTime||b.requestedSlot||b.slot;
+     const chargerInfo=[c?.chargerId||b.chargerId||b.station,c?.connector||b.connector].filter(Boolean).join(' · ');
+     card.innerHTML=`<div class="admin-request-title"><h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(requestState(b))}">${esc(requestState(b)||'Unknown')}</span></div><p class="booking-card-charger">${esc(chargerInfo||c?.address||'Charger details unavailable')}</p><div class="booking-card-meta"><p><strong>${slot?'Scheduled':'Submitted'}:</strong> ${esc(displayDateTime(slot||b.created||b.requestedAt))}</p><p><strong>Duration:</strong> ${b.minutes?`${esc(b.minutes)} min`:'Not specified'}</p><p><strong>Reference:</strong> ${esc(requestReference(b.id))}</p></div><div class="row booking-card-actions"></div>`;
+     for(const next of actions(requestState(b),false)){
+      const label={cancelled:'Cancel',active:'Start session',completed:'Complete session'}[next];
+      if(label&&card.lastElementChild)button(card.lastElementChild,label,()=>change(b,next));
+     }
     }else{
      card.innerHTML=`<h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(b.state)}">${esc(b.state)}</span><p>${b.minutes} min · ${esc(dateValue(b.created).toLocaleString())} · Ref ${esc(b.id.slice(0,6))}</p><div class="row"></div>`;
     }
-    for(const next of actions(b.state,id==='incoming')){
+    if(id==='incoming')for(const next of actions(requestState(b),true)){
      const label={accepted:'Accept',cancelled:id==='incoming'&&b.state==='pending'?'Decline':'Cancel',active:'Start session',completed:'Complete session'}[next];
      if(card.lastElementChild)button(card.lastElementChild,label,()=>change(b,next));
     }

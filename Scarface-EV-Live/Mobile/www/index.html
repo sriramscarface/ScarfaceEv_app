@@ -78,7 +78,18 @@
 </aside><div id="map" aria-label="Charging map"></div></div>
 <p>Allow location access to center the map on you and find nearby chargers. The blue dot is your GPS location and stays separate from the search area. Panning or selecting a point changes the search area, not your GPS location. Registered chargers appear as map markers; the nearby list and public directory use your selected radius.</p>
 </section>
-<section id="trips" hidden><h1>Bookings</h1><div id="jobs"></div></section>
+<section id="trips" hidden>
+<div class="row"><div><p class="detail-eyebrow">YOUR CHARGING</p><h1>Bookings</h1></div></div>
+<div id="booking-filters" class="booking-filters" role="group" aria-label="Filter bookings">
+<button type="button" class="on" data-booking-filter="all">All</button>
+<button type="button" data-booking-filter="upcoming">Upcoming</button>
+<button type="button" data-booking-filter="active">Active</button>
+<button type="button" data-booking-filter="completed">Completed</button>
+<button type="button" data-booking-filter="cancelled">Cancelled</button>
+<button type="button" data-booking-filter="pending">Pending</button>
+</div>
+<div id="jobs"></div>
+</section>
 <section id="host" hidden>
 <button id="admin-back-button" class="admin-back-button" type="button">← Back</button>
 <section class="admin-page admin-section" id="admin-dashboard-section">
