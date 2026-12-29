@@ -42,7 +42,7 @@ struct MainTabView: View {
             .tag(2)
         }
         .environmentObject(coordinator)
-        .accentColor(.green)
+        .accentColor(Constants.Colors.primary)
         .onAppear {
             let appearance = UITabBarAppearance()
             appearance.configureWithDefaultBackground()

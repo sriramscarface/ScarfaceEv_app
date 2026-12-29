@@ -24,7 +24,7 @@ struct AddCreditsView: View {
                             Circle()
                                 .fill(
                                     LinearGradient(
-                                        colors: [Color.green.opacity(0.3), Color.green.opacity(0.1)],
+                                        colors: [Constants.Colors.primary.opacity(0.3), Constants.Colors.primary.opacity(0.1)],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     )
@@ -33,7 +33,7 @@ struct AddCreditsView: View {
 
                             Image(systemName: "leaf.fill")
                                 .font(.system(size: 50))
-                                .foregroundColor(.green)
+                                .foregroundColor(Constants.Colors.primary)
                         }
                         .padding(.top, 20)
 
@@ -50,7 +50,7 @@ struct AddCreditsView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "leaf.circle.fill")
                             .font(.title2)
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Current Balance")
@@ -65,7 +65,7 @@ struct AddCreditsView: View {
                         Spacer()
                     }
                     .padding()
-                    .background(Color.white)
+                    .background(Constants.Colors.cardBackground)
                     .cornerRadius(12)
                     .padding(.horizontal)
 
@@ -112,7 +112,7 @@ struct AddCreditsView: View {
                         }
                     }
                     .padding()
-                    .background(Color.white)
+                    .background(Constants.Colors.cardBackground)
                     .cornerRadius(12)
                     .padding(.horizontal)
 
@@ -120,14 +120,14 @@ struct AddCreditsView: View {
                 }
                 .padding(.vertical)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Constants.Colors.background)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
                         dismiss()
                     }
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -175,7 +175,7 @@ struct AddCreditsView: View {
                 .background(
                     selectedPackage != nil ?
                         LinearGradient(
-                            colors: [Color.green, Color.green.opacity(0.8)],
+                            colors: [Constants.Colors.primary, Constants.Colors.primary.opacity(0.8)],
                             startPoint: .leading,
                             endPoint: .trailing
                         ) :
@@ -189,7 +189,7 @@ struct AddCreditsView: View {
             }
             .disabled(selectedPackage == nil || isProcessing)
             .padding()
-            .background(Color(.systemGroupedBackground))
+            .background(Constants.Colors.background)
         }
     }
 
@@ -262,7 +262,7 @@ struct CreditPackageCard: View {
                             .foregroundColor(.white)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 6)
-                            .background(Color.orange)
+                            .background(Constants.Colors.warning)
                             .cornerRadius(8, corners: [.topLeft, .topRight])
                         Spacer()
                     }
@@ -272,12 +272,12 @@ struct CreditPackageCard: View {
                     // Radio button
                     ZStack {
                         Circle()
-                            .stroke(isSelected ? Color.green : Color.gray.opacity(0.3), lineWidth: 2)
+                            .stroke(isSelected ? Constants.Colors.primary : Color.gray.opacity(0.3), lineWidth: 2)
                             .frame(width: 24, height: 24)
 
                         if isSelected {
                             Circle()
-                                .fill(Color.green)
+                                .fill(Constants.Colors.primary)
                                 .frame(width: 14, height: 14)
                         }
                     }
@@ -288,7 +288,7 @@ struct CreditPackageCard: View {
                             HStack(spacing: 4) {
                                 Image(systemName: "leaf.fill")
                                     .font(.title3)
-                                    .foregroundColor(.green)
+                                    .foregroundColor(Constants.Colors.primary)
                                 Text("\(package.totalCredits)")
                                     .font(.title2.bold())
                                     .foregroundColor(.primary)
@@ -300,10 +300,10 @@ struct CreditPackageCard: View {
                             if let bonusText = package.bonusText {
                                 Text(bonusText)
                                     .font(.caption.bold())
-                                    .foregroundColor(.orange)
+                                    .foregroundColor(Constants.Colors.warning)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 4)
-                                    .background(Color.orange.opacity(0.1))
+                                    .background(Constants.Colors.warning.opacity(0.1))
                                     .cornerRadius(8)
                             }
                         }
@@ -323,15 +323,15 @@ struct CreditPackageCard: View {
                         .foregroundColor(.primary)
                 }
                 .padding()
-                .background(package.isPopular ? Color.orange.opacity(0.05) : Color.white)
+                .background(package.isPopular ? Constants.Colors.warning.opacity(0.05) : Constants.Colors.cardBackground)
             }
-            .background(Color.white)
+            .background(Constants.Colors.cardBackground)
             .cornerRadius(12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
                     .stroke(
-                        isSelected ? Color.green :
-                        package.isPopular ? Color.orange.opacity(0.3) :
+                        isSelected ? Constants.Colors.primary :
+                        package.isPopular ? Constants.Colors.warning.opacity(0.3) :
                         Color.clear,
                         lineWidth: 2
                     )
@@ -368,7 +368,7 @@ struct PaymentMethodsView: View {
                                     Spacer()
                                     HStack(spacing: 4) {
                                         Image(systemName: "leaf.fill")
-                                            .foregroundColor(.green)
+                                            .foregroundColor(Constants.Colors.primary)
                                         Text("\(package.totalCredits)")
                                             .font(.headline)
                                     }
@@ -382,13 +382,13 @@ struct PaymentMethodsView: View {
                                     Spacer()
                                     Text("$\(String(format: "%.2f", package.price))")
                                         .font(.title3.bold())
-                                        .foregroundColor(.green)
+                                        .foregroundColor(Constants.Colors.primary)
                                 }
                             }
                         }
                     }
                     .padding()
-                    .background(Color.white)
+                    .background(Constants.Colors.cardBackground)
                     .cornerRadius(12)
                     .padding(.horizontal)
                     .padding(.top)
@@ -425,7 +425,7 @@ struct PaymentMethodsView: View {
                     VStack(spacing: 8) {
                         Image(systemName: "info.circle.fill")
                             .font(.title2)
-                            .foregroundColor(.blue)
+                            .foregroundColor(Constants.Colors.primary)
 
                         Text("Demo Mode")
                             .font(.headline)
@@ -436,14 +436,14 @@ struct PaymentMethodsView: View {
                             .multilineTextAlignment(.center)
                     }
                     .padding()
-                    .background(Color.blue.opacity(0.1))
+                    .background(Constants.Colors.primary.opacity(0.1))
                     .cornerRadius(12)
                     .padding(.horizontal)
 
                     Spacer(minLength: 40)
                 }
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Constants.Colors.background)
             .navigationTitle("Payment")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -451,7 +451,7 @@ struct PaymentMethodsView: View {
                     Button("Cancel") {
                         dismiss()
                     }
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -476,7 +476,7 @@ struct PaymentMethodsView: View {
                         .foregroundColor(.white)
                         .background(
                             LinearGradient(
-                                colors: [Color.green, Color.green.opacity(0.8)],
+                                colors: [Constants.Colors.primary, Constants.Colors.primary.opacity(0.8)],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )
@@ -485,7 +485,7 @@ struct PaymentMethodsView: View {
                     }
                     .disabled(isProcessing)
                     .padding()
-                    .background(Color(.systemGroupedBackground))
+                    .background(Constants.Colors.background)
                 }
             }
         }
@@ -515,7 +515,7 @@ struct PaymentMethodRow: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.title2)
-                .foregroundColor(.green)
+                .foregroundColor(Constants.Colors.primary)
                 .frame(width: 40)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -535,7 +535,7 @@ struct PaymentMethodRow: View {
                 .foregroundColor(.secondary)
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(12)
     }
 }

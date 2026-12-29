@@ -44,7 +44,7 @@ struct SearchBar: View {
                 }
             }
             .padding(12)
-            .background(Color.white)
+            .background(Constants.Colors.cardBackground)
             .cornerRadius(12)
             .shadow(radius: 2)
 
@@ -82,7 +82,7 @@ struct SearchBar: View {
                     }
                 }
                 .frame(maxHeight: 250)
-                .background(Color.white)
+                .background(Constants.Colors.cardBackground)
                 .cornerRadius(12)
                 .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
                 .padding(.top, 4)

@@ -41,7 +41,7 @@ struct ProfileView: View {
                                     Button(action: { showImagePicker = true }) {
                                         ZStack {
                                             Circle()
-                                                .fill(Color.green)
+                                                .fill(Constants.Colors.primary)
                                                 .frame(width: 28, height: 28)
 
                                             Image(systemName: "camera.fill")
@@ -54,7 +54,7 @@ struct ProfileView: View {
                                     ProgressView()
                                         .tint(.white)
                                         .padding(6)
-                                        .background(Circle().fill(Color.green))
+                                        .background(Circle().fill(Constants.Colors.primary))
                                         .offset(x: -2, y: -2)
                                 }
                             }
@@ -67,7 +67,7 @@ struct ProfileView: View {
                                 Button(action: { showImagePicker = true }) {
                                     Text(authService.currentUser?.profileImageURL != nil ? "Change Photo" : "Add Photo")
                                         .font(.caption)
-                                        .foregroundColor(.green)
+                                        .foregroundColor(Constants.Colors.primary)
                                 }
                                 .disabled(isUploadingImage)
                             }
@@ -80,12 +80,12 @@ struct ProfileView: View {
                 Section(header: Text("Green Credits")) {
                     HStack {
                         Image(systemName: "leaf.fill")
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                         Text("Balance")
                         Spacer()
                         Text("\(authService.currentUser?.greenCredits ?? 0)")
                             .font(.headline)
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                     }
                     
                     Button(action: { showAddCredits = true }) {
@@ -124,7 +124,7 @@ struct ProfileView: View {
                         HStack {
                             Spacer()
                             Text("Sign Out")
-                                .foregroundColor(.red)
+                                .foregroundColor(Constants.Colors.error)
                             Spacer()
                         }
                     }
@@ -161,12 +161,12 @@ struct ProfileView: View {
 
     private var profileInitialsView: some View {
         Circle()
-            .fill(Color.green.opacity(0.2))
+            .fill(Constants.Colors.primary.opacity(0.2))
             .frame(width: 80, height: 80)
             .overlay(
                 Text(initials)
                     .font(.title.bold())
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
             )
     }
 

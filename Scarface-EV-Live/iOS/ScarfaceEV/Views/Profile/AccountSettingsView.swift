@@ -55,7 +55,7 @@ struct AccountSettingsView: View {
                 Button {
                     saveChanges()
                 } label: {
-                    if isSaving { ProgressView().tint(.green) }
+                    if isSaving { ProgressView().tint(Constants.Colors.primary) }
                     else { Text("Save").fontWeight(.semibold) }
                 }
                 .disabled(isSaving)
@@ -102,9 +102,9 @@ struct AccountSettingsView: View {
 
     private var initialsView: some View {
         Circle()
-            .fill(Color.green.opacity(0.2))
+            .fill(Constants.Colors.primary.opacity(0.2))
             .frame(width: 72, height: 72)
-            .overlay(Text(initials).font(.title.bold()).foregroundStyle(.green))
+            .overlay(Text(initials).font(.title.bold()).foregroundStyle(Constants.Colors.primary))
     }
 
     private var initials: String {

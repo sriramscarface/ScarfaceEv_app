@@ -12,11 +12,14 @@ enum Constants {
     
     // MARK: - Colors
     enum Colors {
-        static let primary = Color.blue
-        static let success = Color.green
-        static let warning = Color.orange
-        static let error = Color.red
-        static let background = Color(.systemGroupedBackground)
+        static let primary = Color.theme.primary
+        static let secondary = Color.theme.secondary
+        static let success = Color.theme.success
+        static let warning = Color.theme.warning
+        static let error = Color.theme.error
+        static let reserved = Color.theme.reserved
+        static let ultraFast = Color.theme.ultraFast
+        static let background = Color.theme.background
     }
     
     // MARK: - Spacing

@@ -34,9 +34,9 @@ struct AddChargerView: View {
                     if let error = viewModel.errorMessage {
                         Text(error)
                             .font(.caption)
-                            .foregroundColor(.red)
+                            .foregroundColor(Constants.Colors.error)
                             .padding()
-                            .background(Color.red.opacity(0.1))
+                            .background(Constants.Colors.error.opacity(0.1))
                             .cornerRadius(8)
                     }
                     
@@ -51,7 +51,7 @@ struct AddChargerView: View {
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Constants.Colors.background)
             .navigationTitle(viewModel.isEditMode ? "Edit Charger" : "Add Charger")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -105,7 +105,7 @@ struct AddChargerView: View {
                         HStack {
                             if viewModel.isLoadingLocation {
                                 ProgressView()
-                                    .tint(.green)
+                                    .tint(Constants.Colors.primary)
                                     .scaleEffect(0.8)
                             } else {
                                 Image(systemName: "location.fill")
@@ -115,11 +115,11 @@ struct AddChargerView: View {
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity)
                         .frame(height: 56)
-                        .foregroundColor(.green)
-                        .background(Color.white)
+                        .foregroundColor(Constants.Colors.primary)
+                        .background(Constants.Colors.cardBackground)
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.green, lineWidth: 2)
+                                .stroke(Constants.Colors.primary, lineWidth: 2)
                         )
                     }
                     .disabled(viewModel.isLoadingLocation)
@@ -132,17 +132,17 @@ struct AddChargerView: View {
                         .font(.subheadline.weight(.medium))
                         .frame(maxWidth: .infinity)
                         .frame(height: 56)
-                        .foregroundColor(.green)
-                        .background(Color.white)
+                        .foregroundColor(Constants.Colors.primary)
+                        .background(Constants.Colors.cardBackground)
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.green, lineWidth: 2)
+                                .stroke(Constants.Colors.primary, lineWidth: 2)
                         )
                     }
                 }
             }
             .padding()
-            .background(Color.white)
+            .background(Constants.Colors.cardBackground)
             .cornerRadius(12)
         }
     }
@@ -182,7 +182,7 @@ struct AddChargerView: View {
                 }
             }
             .padding()
-            .background(Color.white)
+            .background(Constants.Colors.cardBackground)
             .cornerRadius(12)
         }
     }
@@ -196,7 +196,7 @@ struct AddChargerView: View {
                 HStack(spacing: 12) {
                     Image(systemName: "leaf.fill")
                         .font(.title3)
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
 
                     CustomTextField(
                         title: "Green Credits per Hour",
@@ -217,7 +217,7 @@ struct AddChargerView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding()
-            .background(Color.white)
+            .background(Constants.Colors.cardBackground)
             .cornerRadius(12)
         }
     }
@@ -244,7 +244,7 @@ struct AddChargerView: View {
                             .foregroundColor(.secondary)
                     }
                 }
-                .tint(.green)
+                .tint(Constants.Colors.primary)
 
                 if !viewModel.isAvailable247 {
                     Divider()
@@ -259,7 +259,7 @@ struct AddChargerView: View {
                 }
             }
             .padding()
-            .background(Color.white)
+            .background(Constants.Colors.cardBackground)
             .cornerRadius(12)
         }
     }
@@ -294,7 +294,7 @@ struct AddChargerView: View {
                     )
             }
             .padding()
-            .background(Color.white)
+            .background(Constants.Colors.cardBackground)
             .cornerRadius(12)
         }
     }
@@ -309,7 +309,7 @@ struct SectionHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
-                .foregroundColor(.green)
+                .foregroundColor(Constants.Colors.primary)
             Text(title)
                 .font(.headline)
         }
@@ -331,7 +331,7 @@ struct MapPreview: View {
     var body: some View {
         Map(coordinateRegion: .constant(region),
             annotationItems: [MapLocation(coordinate: coordinate)]) { location in
-            MapMarker(coordinate: location.coordinate, tint: .green)
+            MapMarker(coordinate: location.coordinate, tint: Constants.Colors.primary)
         }
     }
 }
@@ -373,7 +373,7 @@ struct DayScheduleRow: View {
                         .font(.subheadline.weight(.medium))
                         .frame(width: 40, alignment: .leading)
                 }
-                .tint(.green)
+                .tint(Constants.Colors.primary)
             }
 
             if day.isAvailable {
@@ -388,7 +388,7 @@ struct DayScheduleRow: View {
                             }
                         }
                         .pickerStyle(.menu)
-                        .tint(.green)
+                        .tint(Constants.Colors.primary)
                     }
 
                     HStack(spacing: 4) {
@@ -401,7 +401,7 @@ struct DayScheduleRow: View {
                             }
                         }
                         .pickerStyle(.menu)
-                        .tint(.green)
+                        .tint(Constants.Colors.primary)
                     }
 
                     Spacer()

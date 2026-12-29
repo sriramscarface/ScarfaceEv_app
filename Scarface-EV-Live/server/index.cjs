@@ -53,6 +53,15 @@ function requireAuth(req, res, next) {
   }
 }
 
+function requireAdmin(req, res, next) {
+  pool.query("SELECT roles ? 'admin' AS allowed FROM users WHERE id=$1", [req.auth.sub])
+    .then(({ rows }) => {
+      if (!rows[0]?.allowed) return next(httpError(403, 'Admin access is required.'));
+      next();
+    })
+    .catch(next);
+}
+
 function isAdmin(email) {
   return adminEmails.has(String(email || '').toLowerCase());
 }
@@ -150,13 +159,14 @@ function toNativeBooking(row) {
 async function ensureUser(client, email, name) {
   const roles = isAdmin(email) ? ['driver', 'host', 'admin'] : ['driver'];
   const { rows } = await client.query(
-    `INSERT INTO users (email, name, roles)
-     VALUES ($1, $2, $3::jsonb)
+    `INSERT INTO users (email, name, roles, is_verified)
+     VALUES ($1, $2, $3::jsonb, true)
      ON CONFLICT (email) DO UPDATE SET
        name = CASE WHEN users.name = 'User' AND EXCLUDED.name <> 'User' THEN EXCLUDED.name ELSE users.name END,
        roles = CASE WHEN $4 THEN
          (SELECT jsonb_agg(DISTINCT value) FROM jsonb_array_elements(users.roles || '["host","admin"]'::jsonb))
          ELSE users.roles END,
+       is_verified = true,
        updated_at = now()
      RETURNING *`,
     [email, name || 'User', JSON.stringify(roles), isAdmin(email)]
@@ -264,6 +274,57 @@ app.get('/api/auth/me', requireDatabase, requireAuth, async (req, res, next) => 
     const { rows } = await pool.query('SELECT * FROM users WHERE id=$1', [req.auth.sub]);
     if (!rows.length) throw httpError(401, 'Account not found.');
     res.json({ user: userJson(rows[0]) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/api/admins', requireDatabase, requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id,email,name,profile_image_url,created_at,is_verified
+       FROM users WHERE roles ? 'admin' ORDER BY lower(name),lower(email)`
+    );
+    res.json({
+      items: rows.map(row => ({
+        id: row.id,
+        email: row.email,
+        name: row.name,
+        profileImageURL: row.profile_image_url,
+        createdAt: row.created_at,
+        isVerified: row.is_verified !== false
+      }))
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/admins', requireDatabase, requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const email = normalizeEmail(req.body?.email);
+    validateEmail(email);
+    const { rows } = await pool.query(
+      `INSERT INTO users (email,roles,is_verified)
+       VALUES ($1,'["driver","host","admin"]'::jsonb,false)
+       ON CONFLICT (email) DO UPDATE SET
+         roles=(SELECT jsonb_agg(DISTINCT value)
+                FROM jsonb_array_elements(users.roles || '["host","admin"]'::jsonb)),
+         updated_at=now()
+       RETURNING id,email,name,profile_image_url,created_at,is_verified`,
+      [email]
+    );
+    const row = rows[0];
+    res.status(201).json({
+      item: {
+        id: row.id,
+        email: row.email,
+        name: row.name,
+        profileImageURL: row.profile_image_url,
+        createdAt: row.created_at,
+        isVerified: row.is_verified !== false
+      }
+    });
   } catch (error) {
     next(error);
   }
@@ -378,6 +439,18 @@ app.post('/api/bookings', requireDatabase, requireAuth, async (req, res, next) =
     const station = d.station || d.chargerId;
     const minutes = native ? Math.max(1, Math.round(Number(d.estimatedDuration || 3600) / 60)) : Number(d.minutes);
     if (!native && ![30, 60, 120].includes(minutes)) throw httpError(400, 'Choose 30, 60, or 120 minutes.');
+    let scheduledStartTime;
+    if (!native) {
+      if (d.scheduledStartTime === undefined || d.scheduledStartTime === null || d.scheduledStartTime === '') {
+        scheduledStartTime = new Date().toISOString();
+      } else {
+        const requestedTime = new Date(d.scheduledStartTime);
+        if (!Number.isFinite(requestedTime.getTime()) || requestedTime.getTime() <= Date.now()) {
+          throw httpError(400, 'Choose a future requested date and time.');
+        }
+        scheduledStartTime = requestedTime.toISOString();
+      }
+    }
     await client.query('BEGIN');
     const found = await client.query('SELECT * FROM stations WHERE id=$1 FOR UPDATE', [station]);
     if (!found.rowCount) throw httpError(404, 'Station not found.');
@@ -386,7 +459,7 @@ app.post('/api/bookings', requireDatabase, requireAuth, async (req, res, next) =
     if (!s.enabled || s.locked_booking_id) throw httpError(409, 'This station is not available.');
     const data = native
       ? { ...d, id: undefined, chargerId: s.id, hostId: s.owner_id, driverId: req.auth.sub, status: 'pending' }
-      : { station: s.id, host: s.owner_id, driver: req.auth.sub, minutes, state: 'pending', created: new Date().toISOString() };
+      : { station: s.id, host: s.owner_id, driver: req.auth.sub, minutes, scheduledStartTime, state: 'pending', created: new Date().toISOString() };
     delete data.id;
     const { rows } = await client.query(
       `INSERT INTO bookings (station_id,host_id,driver_id,status,payload)

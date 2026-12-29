@@ -247,10 +247,10 @@ struct BookingHistoryCard: View {
                     HStack(spacing: 4) {
                         Image(systemName: "leaf.fill")
                             .font(.caption)
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                         Text("+\(credits)")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                         Text("credits")
                             .font(.caption)
                             .foregroundColor(.secondary)
@@ -260,7 +260,7 @@ struct BookingHistoryCard: View {
             .padding()
             .background(Color(.systemGray6))
         }
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(12)
         .shadow(color: Color.black.opacity(0.05), radius: 8, x: 0, y: 2)
         .padding(.horizontal)
@@ -268,12 +268,12 @@ struct BookingHistoryCard: View {
 
     private var driverInitialsView: some View {
         Circle()
-            .fill(Color.green.opacity(0.2))
+            .fill(Constants.Colors.primary.opacity(0.2))
             .frame(width: 50, height: 50)
             .overlay(
                 Text(driver?.name.prefix(1).uppercased() ?? "D")
                     .font(.title3.bold())
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
             )
     }
 
@@ -296,13 +296,13 @@ struct BookingHistoryCard: View {
     private var statusColor: Color {
         switch booking.status {
         case .accepted:
-            return .green
+            return Constants.Colors.success
         case .declined:
-            return .red
+            return Constants.Colors.error
         case .completed:
-            return .blue
+            return Constants.Colors.success
         case .active:
-            return .orange
+            return Constants.Colors.warning
         default:
             return .gray
         }

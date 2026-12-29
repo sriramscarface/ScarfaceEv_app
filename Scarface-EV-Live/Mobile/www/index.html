@@ -9,6 +9,11 @@
 <script defer src="app.js"></script>
 </head><body>
 <section id="auth-screen" aria-labelledby="auth-title">
+<div class="auth-shell">
+<div class="auth-visual">
+<img class="auth-illustration" src="ev-login-illustration.png" alt="Electric vehicle charging beneath a solar canopy">
+<div class="auth-visual-copy"><p>SCARFACE EV · CHARGING NETWORK</p><h2>Charge confidently.<br>Go further.</h2><span>Find a charger, plan your stop, and get back on the road.</span></div>
+</div>
 <div class="auth-card">
 <strong><img class="brand-mark" src="brand-mark.png" alt=""> Scarface EV</strong>
 <h1 id="auth-title">Welcome</h1>
@@ -19,9 +24,10 @@
 <button id="send-link" class="primary" type="submit" disabled>Email me a verification code</button>
 </form>
 <p id="auth-status" role="status"></p>
-<p id="auth-error" role="alert"></p>
 <label id="otp-label" hidden>Verification code<input id="otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label>
 <p id="auth-config-warning" hidden>The API is unavailable. Please try again later.</p>
+<p id="auth-error" role="alert"></p>
+</div>
 </div>
 </section>
 <header id="app-header" hidden>
@@ -42,7 +48,7 @@
 <nav class="side-nav" aria-label="Admin navigation">
 <button class="side-link on" data-admin-page="dashboard"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.7l8.5 6.8v9a1.5 1.5 0 0 1-1.5 1.5h-14a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 21v-7h6v7"/></svg></span>Dashboard</button>
 <button class="side-link" data-admin-page="requests"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16"/><path d="M9 3h6v4H9zM8.5 12h7M8.5 16h7"/></svg></span>Service Requests</button>
-<button class="side-link" data-admin-page="stations"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v6M11 3v6M6 9h6v3a3 3 0 0 1-3 3v6M16 21V5a2 2 0 0 1 2-2h1v7h-3"/></svg></span>Station</button>
+<button class="side-link" data-admin-page="stations"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3v6M11 3v6M6 9h6v3a3 3 0 0 1-3 3v6M16 21V5a2 2 0 0 1 2-2h1v7h-3"/></svg></span>Stations</button>
 <button class="side-link" data-admin-page="accounts"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 21v-1.5a6.5 6.5 0 0 1 13 0V21M19 7v7M15.5 10.5h7"/></svg></span>Admin Accounts</button>
 <button class="side-link" data-admin-page="settings"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9.7 3.6.5-1.1h3.6l.5 1.1.3 1.1 1.1.7 1.1-.2 1.2-.3 2.5 2.5-.3 1.2-.2 1.1.7 1.1 1.1.3v3.6l-1.1.5-1.1.3-.7 1.1.2 1.1.3 1.2-2.5 2.5-1.2-.3-1.1-.2-1.1.7-.3 1.1h-3.6l-.5-1.1-.3-1.1-1.1-.7-1.1.2-1.2.3-2.5-2.5.3-1.2.2-1.1-.7-1.1-1.1-.3v-3.6l1.1-.5 1.1-.3.7-1.1-.2-1.1-.3-1.2 2.5-2.5 1.2.3 1.1.2 1.1-.7z"/><circle cx="12" cy="13" r="3"/></svg></span>Settings</button>
 <button class="side-link" data-admin-page="profile"><span class="side-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-1.5a7.5 7.5 0 0 1 15 0V21"/></svg></span>Profile</button>
@@ -74,9 +80,81 @@
 </section>
 <section id="trips" hidden><h1>Bookings</h1><div id="jobs"></div></section>
 <section id="host" hidden>
-<section class="admin-section" id="service-requests-section">
-<div class="row"><div><p class="detail-eyebrow">WORKSPACE</p><h1>Customer Service Requests</h1></div><span id="request-count-badge" class="pill">0 requests</span></div>
+<button id="admin-back-button" class="admin-back-button" type="button">← Back</button>
+<section class="admin-page admin-section" id="admin-dashboard-section">
+<div class="admin-page-heading"><div><p class="detail-eyebrow">OVERVIEW</p><h1>Admin dashboard</h1><p>Live activity across your charging network.</p></div><button class="primary" data-admin-page="stations">Browse stations</button></div>
+<div class="admin-summary">
+<button class="admin-summary-card" data-admin-page="stations"><span class="summary-icon" aria-hidden="true">⌖</span><div><small>Stations</small><strong id="station-count">0</strong></div><span class="summary-arrow" aria-hidden="true">›</span></button>
+<button class="admin-summary-card" data-admin-page="requests" data-request-filter="pending"><span class="summary-icon" aria-hidden="true">▤</span><div><small>Pending requests</small><strong id="pending-request-count">0</strong></div><span class="summary-arrow" aria-hidden="true">›</span></button>
+<button class="admin-summary-card" data-admin-page="requests" data-request-filter="active"><span class="summary-icon" aria-hidden="true">ϟ</span><div><small>Active sessions</small><strong id="active-session-count">0</strong></div><span class="summary-arrow" aria-hidden="true">›</span></button>
+</div>
+<div class="admin-details-grid">
+<section class="admin-section"><p class="detail-eyebrow">STATION NETWORK</p><h2>Stations &amp; chargers</h2><div id="charger-details" class="admin-dashboard-stations"></div></section>
+</div>
+</section>
+<section class="admin-page admin-section" id="service-requests-section" hidden>
+<div class="row"><div><p class="detail-eyebrow">WORKSPACE</p><h1 id="request-page-title">Customer Service Requests</h1></div><span id="request-count-badge" class="pill">0 requests</span></div>
+<div id="admin-request-filters" class="admin-request-filters" role="group" aria-label="Filter requests">
+<button type="button" class="on" data-request-filter="all">All requests</button>
+<button type="button" data-request-filter="pending">Pending</button>
+<button type="button" data-request-filter="active">Active</button>
+</div>
 <div id="incoming"></div>
+</section>
+<section class="admin-page admin-section" id="admin-stations-section" hidden>
+<div class="admin-page-heading"><div><p class="detail-eyebrow">NETWORK</p><h1>Stations</h1><p>Search and review registered charging stations.</p></div></div>
+<label class="admin-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><input id="admin-station-search" type="search" placeholder="Search stations by name, location or connector" aria-label="Search stations"></label>
+<div id="admin-station-list" class="admin-station-list"></div>
+<section id="admin-station-detail" class="admin-station-detail" hidden>
+<button id="admin-station-detail-back" class="admin-back-button" type="button">← Back to stations</button>
+<div class="admin-page-heading"><div><p class="detail-eyebrow">STATION DETAILS</p><h2 id="admin-station-detail-name"></h2></div><span id="admin-station-detail-state" class="pill"></span></div>
+<div id="admin-station-specs" class="admin-station-specs"></div>
+<div class="admin-station-request-grid">
+<section class="admin-station-detail-section"><h2>Pending requests <span id="admin-station-pending-count" class="pill">0</span></h2><div id="admin-station-pending-requests" class="admin-station-request-list"></div></section>
+<section class="admin-station-detail-section"><h2>Active sessions <span id="admin-station-active-count" class="pill">0</span></h2><div id="admin-station-active-requests" class="admin-station-request-list"></div></section>
+<section class="admin-station-detail-section"><h2>Previous requests <span id="admin-station-previous-count" class="pill">0</span></h2><div id="admin-station-previous-requests" class="admin-station-request-list"></div></section>
+</div>
+</section>
+</section>
+<section class="admin-page admin-section" id="admin-accounts-section" hidden>
+<div class="admin-page-heading"><div><p class="detail-eyebrow">ACCESS CONTROL</p><h1>Admin accounts</h1><p>Invite a registered user or reserve admin access for an email address.</p></div><span class="admin-count"><strong id="admin-account-count">0</strong><span>admins</span></span></div>
+<form id="admin-invite-form" class="admin-invite-form">
+<label>Email address<input id="admin-invite-email" name="email" type="email" required autocomplete="email" placeholder="name@example.com"></label>
+<button class="primary" type="submit">Add admin</button>
+</form>
+<p id="admin-invite-status" role="status"></p>
+<div id="admin-account-list" class="admin-account-list"></div>
+</section>
+<section class="admin-page admin-section" id="admin-profile-section" hidden>
+<div class="admin-page-heading"><div><p class="detail-eyebrow">YOUR ACCOUNT</p><h1>Profile</h1><p>Manage your administrator details.</p></div></div>
+<form id="admin-profile-form" class="admin-profile-form">
+<div class="profile-photo-wrap"><img id="admin-profile-avatar" src="brand-mark.png" alt="Profile photo"><label class="profile-photo-button" for="admin-profile-image">Change photo</label><input id="admin-profile-image" type="file" accept="image/jpeg,image/png" hidden></div>
+<label>Full name<input id="admin-profile-name" name="name" maxlength="80" required></label>
+<label>Registered email<input id="admin-profile-email" type="email" readonly></label>
+<div class="row"><button class="primary" type="submit">Save profile</button><button id="admin-profile-remove-photo" type="button">Remove photo</button></div>
+<p id="admin-profile-status" role="status"></p>
+</form>
+</section>
+<section class="admin-page admin-section" id="admin-settings-section" hidden>
+<div class="admin-page-heading"><div><p class="detail-eyebrow">PREFERENCES</p><h1>Settings</h1><p>Manage your charging network and dashboard preferences.</p></div></div>
+<div class="admin-settings-list">
+<button type="button" class="admin-setting-row" data-setting-action="account"><span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21v-1.5a7.5 7.5 0 0 1 15 0V21"/></svg></span><span class="setting-copy"><strong>Account Settings</strong><small>Change your profile details and account information.</small></span><span class="setting-chevron" aria-hidden="true">›</span></button>
+<button type="button" class="admin-setting-row" data-setting-action="notifications"><span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></span><span class="setting-copy"><strong>Notifications</strong><small>View service request and session alert information.</small></span><span class="setting-chevron" aria-hidden="true">›</span></button>
+<button type="button" class="admin-setting-row" data-setting-action="appearance"><span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.4-3.4 2 2 0 0 1 1.4-3.4H18a3 3 0 0 0 3-3c0-4.5-4-8.2-9-8.2z"/><circle cx="7.5" cy="10" r=".7"/><circle cx="10.5" cy="7" r=".7"/><circle cx="15" cy="7.5" r=".7"/></svg></span><span class="setting-copy"><strong>Appearance</strong><small>Choose light or dark mode.</small></span><span id="admin-appearance-value" class="setting-value">Dark mode</span><span class="setting-chevron" aria-hidden="true">›</span></button>
+<button type="button" class="admin-setting-row" data-setting-action="privacy"><span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v5c0 5-3.3 8.5-8 10-4.7-1.5-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="setting-copy"><strong>Privacy &amp; Security</strong><small>Review how your account sign-in is protected.</small></span><span class="setting-chevron" aria-hidden="true">›</span></button>
+<button type="button" class="admin-setting-row" data-setting-action="language"><span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span class="setting-copy"><strong>Language</strong><small>Select the website display language.</small></span><span class="setting-chevron" aria-hidden="true">›</span></button>
+<button type="button" class="admin-setting-row" data-setting-action="about"><span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span><span class="setting-copy"><strong>About</strong><small>Website information and support.</small></span><span class="setting-chevron" aria-hidden="true">›</span></button>
+<button type="button" class="admin-setting-row logout-setting" data-setting-action="logout"><span class="setting-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7v18h-7"/></svg></span><span class="setting-copy"><strong>Logout</strong><small>Sign out of your account.</small></span><span class="setting-chevron" aria-hidden="true">›</span></button>
+</div>
+<details class="admin-map-preferences">
+<summary>Map preferences</summary>
+<form id="admin-settings-form" class="admin-settings-form">
+<label>Default search city<select id="admin-default-city" name="city"></select></label>
+<label>Nearby search radius<select id="admin-default-radius" name="radius"><option value="2">2 km</option><option value="5">5 km</option><option value="10">10 km</option><option value="20">20 km</option></select></label>
+<button class="primary" type="submit">Save settings</button>
+<p id="admin-settings-status" role="status"></p>
+</form>
+</details>
 </section>
 </section>
 <footer>Station data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via Overpass. Confirm access and availability with the operator. Only registered Scarface EV hosts can accept a request.</footer>

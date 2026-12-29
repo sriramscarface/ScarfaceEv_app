@@ -7,9 +7,9 @@ enum ChargerStatus: String, Codable {
     
     var color: Color {
         switch self {
-        case .available: return .green
-        case .inUse: return .orange
-        case .offline: return .gray
+        case .available: return Constants.Colors.success
+        case .inUse: return Constants.Colors.warning
+        case .offline: return Constants.Colors.error
         }
     }
 }

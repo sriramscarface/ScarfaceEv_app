@@ -20,6 +20,8 @@ struct RootView: View {
                     SignUpView()
                 }
             }
+            .tint(Constants.Colors.primary)
+            .preferredColorScheme(.dark)
         }
     }
 }

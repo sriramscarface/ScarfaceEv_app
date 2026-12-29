@@ -43,7 +43,7 @@ struct FilterSheet: View {
                                     displayedComponents: [.date, .hourAndMinute]
                                 )
                                 .datePickerStyle(.compact)
-                                .tint(.green)
+                                .tint(Constants.Colors.primary)
                                 .padding(.horizontal, 4)
                             }
                         }
@@ -100,7 +100,7 @@ struct FilterSheet: View {
                                     }) {
                                         Text("Clear")
                                             .font(.caption.weight(.medium))
-                                            .foregroundColor(.green)
+                                            .foregroundColor(Constants.Colors.primary)
                                     }
                                 }
                             }
@@ -113,7 +113,7 @@ struct FilterSheet: View {
                                 in: 1...20,
                                 step: 1
                             )
-                            .tint(.green)
+                            .tint(Constants.Colors.primary)
                             .onChange(of: viewModel.maxCreditsPerHour) { _, _ in
                                 viewModel.applyFilters()
                             }
@@ -132,7 +132,7 @@ struct FilterSheet: View {
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
+            .background(Constants.Colors.background)
             .navigationTitle("Filters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -140,7 +140,7 @@ struct FilterSheet: View {
                     Button("Clear All") {
                         viewModel.clearFilters()
                     }
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
                     .disabled(!viewModel.hasActiveFilters)
                 }
 
@@ -148,7 +148,7 @@ struct FilterSheet: View {
                     Button("Done") {
                         dismiss()
                     }
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
                     .fontWeight(.semibold)
                 }
             }
@@ -202,7 +202,7 @@ struct FilterOptionButton: View {
             HStack(spacing: 12) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundColor(isSelected ? .green : .gray)
+                    .foregroundColor(isSelected ? Constants.Colors.primary : .gray)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -216,10 +216,10 @@ struct FilterOptionButton: View {
                 Spacer()
             }
             .padding()
-            .background(isSelected ? Color.green.opacity(0.1) : Color.white)
+            .background(isSelected ? Constants.Colors.primary.opacity(0.1) : Constants.Colors.cardBackground)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(isSelected ? Color.green : Color.clear, lineWidth: 2)
+                    .stroke(isSelected ? Constants.Colors.primary : Color.clear, lineWidth: 2)
             )
             .cornerRadius(12)
         }
