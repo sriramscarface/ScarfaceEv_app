@@ -35,6 +35,7 @@
 <span></span><span></span><span></span>
 </button>
 <div class="dashboard-title"><strong>Scarface EV</strong></div>
+<label id="dashboard-search" class="customer-search"><span aria-hidden="true">⌕</span><input id="filter" type="search" placeholder="Search stations, connector or address" aria-label="Search stations"><button id="search-filter" class="primary" type="button">Search</button></label>
 <nav class="role-nav"><button data-page="customer" hidden>Dashboard</button><button data-page="explore" class="on">Explore</button><button data-page="trips">Bookings</button><button data-page="host" hidden>Host</button></nav>
 <button id="account" class="profile-button" aria-label="Open profile"><span>?</span><b>Admin</b><i>›</i></button>
 </header>
@@ -69,8 +70,7 @@
 <div id="notice" role="status"></div>
 <section id="customer" hidden>
 <section id="explore">
-<div class="customer-page-heading"><p class="detail-eyebrow">CUSTOMER WORKSPACE</p><h1>Find a charging station</h1></div>
-<div class="customer-search"><span aria-hidden="true">⌕</span><input id="filter" type="search" placeholder="Search stations, connector or address" aria-label="Search stations"><button id="search-filter" class="primary">Search</button></div>
+<div class="customer-page-heading"><h1>Find a charging station</h1></div>
 <div class="row customer-map-controls"><button id="gps" class="primary">◎ My location</button>
 <select id="city" aria-label="Select city"><option value="">Choose a city</option></select>
 <select id="radius" aria-label="Search radius"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="50">50 km</option></select>
@@ -82,26 +82,31 @@
 <section class="nearby-results"><div class="row"><div><p class="detail-eyebrow">AROUND YOU</p><h2>Nearby stations</h2></div><b id="count"></b></div>
 <div class="explore-filter-grid">
 <select id="charger-type" aria-label="Charger type"><option value="">All charger types</option><option value="dc">DC fast charging</option><option value="ac">AC charging</option><option value="ccs2">CCS2</option><option value="type2">Type 2</option><option value="chademo">CHAdeMO</option></select>
-<select id="availability-filter" aria-label="Availability"><option value="">All availability</option><option value="available">Available</option><option value="busy">Busy</option><option value="offline">Offline</option></select>
-<label><input id="only" type="checkbox"> Bookable only</label>
 </div>
 <p id="result" role="status"></p><div id="stations"></div></section>
-<p>Allow location access to center the map on you and find nearby chargers. The blue dot is your GPS location and stays separate from the search area. Panning or selecting a point changes the search area, not your GPS location. Registered chargers appear as map markers; the nearby list and public directory use your selected radius.</p>
 </section>
 </section>
-<section id="trips" hidden>
-<div class="row"><div><p class="detail-eyebrow">YOUR CHARGING</p><h1>Bookings</h1></div></div>
-<div id="booking-filters" class="booking-filters" role="group" aria-label="Filter bookings">
-<button type="button" class="on" data-booking-filter="all">All</button>
-<button type="button" data-booking-filter="upcoming">Upcoming</button>
-<button type="button" data-booking-filter="active">Active</button>
-<button type="button" data-booking-filter="completed">Completed</button>
-<button type="button" data-booking-filter="cancelled">Cancelled</button>
-<button type="button" data-booking-filter="pending">Pending</button>
+<section id="trips" hidden><div class="customer-page-heading page-heading-row"><h1>Booking Requests</h1><button class="page-back" data-page-back type="button" aria-label="Go back">←</button></div>
+<div id="booking-tabs" class="customer-tabs" aria-label="Booking status"><button class="on" data-booking-filter="all">All</button><button data-booking-filter="upcoming">Upcoming</button><button data-booking-filter="active">Active</button><button data-booking-filter="completed">Completed</button><button data-booking-filter="cancelled">Cancelled</button><button data-booking-filter="pending">Pending</button></div>
+<div id="jobs"></div></section>
+<section id="previous" hidden><div class="customer-page-heading page-heading-row"><h1>Previous bookings</h1><button class="page-back" data-page-back type="button" aria-label="Go back">←</button></div><div id="previous-list"></div></section>
+<section id="profile-page" hidden><div class="customer-page-heading page-heading-row"><h1>Customer profile</h1><button id="profile-back" class="page-back" data-page-back type="button" aria-label="Go back">←</button></div><div id="profile-content"></div></section>
+<section id="about-page" hidden><div class="customer-page-heading page-heading-row"><h1>About Us</h1><button class="page-back" data-page-back type="button" aria-label="Go back">←</button></div><div class="customer-info-page"><h2>Company overview</h2><p>Scarface EV helps drivers find and book EV charging stations.</p><h2>Our mission</h2><p>Making EV charging accessible and convenient for every driver.</p><h2>Our vision</h2><p>Sustainable electric mobility for cleaner communities.</p><h2>What we do</h2><p>Discover charging stations, check compatibility, request a booking and navigate to a charging point.</p><h2>How it works</h2><p>Find a station · Choose your EV · Request a time · Charge.</p><h2>Sustainability</h2><p>We support the transition to lower-emission transportation by improving access to EV charging.</p><h2>Contact</h2><p><a href="mailto:hello@scarfaceev.com">hello@scarfaceev.com</a></p><h2>Privacy &amp; terms</h2><p>Your account details are used to provide the service. Station availability and access are managed by station operators.</p></div></section>
+<section id="support-page" hidden><div class="customer-page-heading page-heading-row"><h1>Help &amp; Support</h1><button class="page-back" data-page-back type="button" aria-label="Go back">←</button></div><div class="customer-info-page"><p>Contact support for help with bookings, charging stations or your account.</p><div class="support-grid"><a href="tel:+918000000000"><b>Call support</b><span>+91 80000 00000</span></a><a href="mailto:support@scarfaceev.com"><b>Email support</b><span>support@scarfaceev.com</span></a></div><form id="support-form"><label>Describe your issue<textarea id="support-message" rows="5" required placeholder="Tell us how we can help"></textarea></label><button class="primary" type="submit">Send support email</button><p id="support-status" role="status"></p></form></div></section>
+<section id="station-detail-page" hidden><div class="customer-page-heading page-heading-row"><h1 id="station-detail-title"></h1><button id="station-detail-back" class="page-back" data-page-back type="button" aria-label="Go back">←</button></div><div id="station-detail-content"></div></section>
+<section id="settings-page" hidden>
+<div class="settings-page-heading"><h1>Settings</h1><button id="settings-back" class="page-back" data-page-back type="button" aria-label="Go back">←</button></div>
+<div class="settings-list">
+<details class="settings-item"><summary><span class="settings-icon">♙</span><span class="settings-copy"><b>Account Settings</b><small>Change email, phone number and account details.</small></span><span class="settings-chevron">›</span></summary><div class="settings-detail"><label>Email<input id="settings-email" type="email" readonly></label><label>Phone number<input id="settings-phone" type="tel" placeholder="+91 mobile number"></label><p>Sign-in and account verification use your email address.</p></div></details>
+<details class="settings-item"><summary><span class="settings-icon">♧</span><span class="settings-copy"><b>Notifications</b><small>Enable or disable email and service alerts.</small></span><span class="settings-chevron">›</span></summary><div class="settings-detail"><label><input id="settings-email-alerts" type="checkbox"> Email notifications</label><label><input id="settings-push-alerts" type="checkbox"> Push notifications</label><label><input id="settings-booking-alerts" type="checkbox" checked> Booking and charging alerts</label></div></details>
+<details class="settings-item"><summary><span class="settings-icon">◉</span><span class="settings-copy"><b>Appearance</b><small>Choose light, dark or system appearance.</small></span><span class="settings-chevron">›</span></summary><div class="settings-detail"><label>Theme<select id="settings-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div></details>
+<details class="settings-item"><summary><span class="settings-icon">♢</span><span class="settings-copy"><b>Privacy &amp; Security</b><small>Manage account security and privacy preferences.</small></span><span class="settings-chevron">›</span></summary><div class="settings-detail"><p>Sign-in: Email verification</p><label><input id="settings-biometric" type="checkbox"> Biometric login on supported devices</label><p>GPS permission: <b id="settings-gps-status">Not enabled</b></p><button id="settings-location" type="button">Update location permission</button><button id="settings-delete-account" type="button">Delete account</button></div></details>
+<details class="settings-item"><summary><span class="settings-icon">◎</span><span class="settings-copy"><b>Language</b><small>Select the website display language.</small></span><span class="settings-chevron">›</span></summary><div class="settings-detail"><label>Language<select id="settings-language"><option>English</option><option>Telugu</option><option>Hindi</option></select></label></div></details>
+<details class="settings-item"><summary><span class="settings-icon">ⓘ</span><span class="settings-copy"><b>About</b><small>Website information and support.</small></span><span class="settings-chevron">›</span></summary><div class="settings-detail"><p>Scarface EV helps drivers find and book EV charging stations.</p><p><b>Support</b><br><a href="mailto:support@scarfaceev.com">support@scarfaceev.com</a><br><a href="tel:+918000000000">+91 80000 00000</a></p><p>We use customer data to provide charging services. Verify station availability with the operator before travel.</p></div></details>
+<button id="settings-logout" class="settings-item settings-logout" type="button"><span class="settings-icon">⇥</span><span class="settings-copy"><b>Logout</b><small>Sign out of your account.</small></span><span class="settings-chevron">›</span></button>
 </div>
-<div id="jobs"></div>
+<div class="settings-save-row"><button id="settings-save" class="primary" type="button">Save changes</button></div>
 </section>
-<section id="previous" hidden><div class="customer-page-heading"><p class="detail-eyebrow">YOUR ACTIVITY</p><h1>Previous bookings</h1></div><div id="previous-list"></div></section>
 <section id="host" hidden>
 <button id="admin-back-button" class="admin-back-button" type="button">← Back</button>
 <section class="admin-page admin-section" id="admin-dashboard-section">
