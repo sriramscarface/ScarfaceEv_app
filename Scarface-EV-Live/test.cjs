@@ -59,6 +59,14 @@ const context={document:{body:{classList:{contains:name=>bodyClasses.has(name),t
  return {ok:true,json:async()=>({elements:[{lat:17.385,lon:78.4867,tags:{name:'A'}}]})}
 }};
 vm.runInNewContext(src+'\n'+`(async()=>{
+ assert.equal(bodyClasses.has('light-theme'),true,'the new default appearance is light');
+ assert.equal(bodyClasses.has('dark-theme'),false);
+ setAppAppearance('dark');
+ assert.equal(bodyClasses.has('dark-theme'),true);
+ assert.equal(bodyClasses.has('light-theme'),false);
+ setAppAppearance('light');
+ assert.equal(bodyClasses.has('dark-theme'),false);
+ assert.equal(bodyClasses.has('light-theme'),true);
  await nearby();
  const foundStation=directory[0];
  $('email-address').validity={valid:true};$('email-address').value='sriram@scarfaceev.com';$('email-address').oninput();
