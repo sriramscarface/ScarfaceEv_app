@@ -39,6 +39,14 @@ function httpError(status, message) {
   return error;
 }
 
+function parseBookingMinutes(value) {
+  const minutes = Number(value);
+  if (!Number.isSafeInteger(minutes) || minutes < 1) {
+    throw httpError(400, 'Choose a positive whole-number duration in minutes.');
+  }
+  return minutes;
+}
+
 function requireDatabase(req, res, next) {
   if (!pool) return next(httpError(503, 'PostgreSQL is not configured.'));
   next();
@@ -439,8 +447,7 @@ app.post('/api/bookings', requireDatabase, requireAuth, async (req, res, next) =
     const d = req.body || {};
     const native = Boolean(d.chargerId);
     const station = d.station || d.chargerId;
-    const minutes = native ? Math.max(1, Math.round(Number(d.estimatedDuration || 3600) / 60)) : Number(d.minutes);
-    if (!native && ![30, 60, 120].includes(minutes)) throw httpError(400, 'Choose 30, 60, or 120 minutes.');
+    const minutes = native ? Math.max(1, Math.round(Number(d.estimatedDuration || 3600) / 60)) : parseBookingMinutes(d.minutes);
     let scheduledStartTime;
     if (!native) {
       if (d.scheduledStartTime === undefined || d.scheduledStartTime === null || d.scheduledStartTime === '') {
@@ -652,4 +659,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, start, isAdmin };
+module.exports = { app, start, isAdmin, parseBookingMinutes };

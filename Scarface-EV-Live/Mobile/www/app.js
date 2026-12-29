@@ -61,13 +61,16 @@ function isHostUser(u=user){return demoMode?isHostEmail(u?.email):Boolean(u?.rol
 function isAdminUser(u=user){return demoMode?isHostEmail(u?.email):Boolean(u?.roles?.includes('admin'))}
 function setProfileButton(){
  const label=isHostUser()?'Admin':user?.displayName||user?.email||'Account';
+ const photo=user?.profileImageURL&&!demoMode?`${apiBase}${user.profileImageURL}`:'';
+ const avatar=photo?`<img class="profile-button-avatar" src="${esc(photo)}" alt="">`:`<span>${esc((label.trim().charAt(0)||'?').toUpperCase())}</span>`;
  if($('account')){
   $('account').setAttribute?.('aria-label',label);
-  const initial=(label.trim().charAt(0)||'?').toUpperCase();
-  const photo=user?.profileImageURL&&!demoMode?`${apiBase}${user.profileImageURL}`:'';
-  const avatar=photo?`<img class="profile-button-avatar" src="${esc(photo)}" alt="">`:`<span>${esc(initial)}</span>`;
   const adminMode=isAdminUser()||document.body?.classList?.contains?.('admin-mode');
   $('account').innerHTML=adminMode?`${avatar}<b>${esc(label)}</b><i>›</i>`:avatar;
+ }
+ if($('sidebar-profile-button')){
+  $('sidebar-profile-button').setAttribute?.('aria-label',`Open profile for ${label}`);
+  $('sidebar-profile-button').innerHTML=avatar;
  }
 }
 function showRoleDashboard(u){
@@ -136,7 +139,7 @@ document.querySelectorAll('[data-admin-page]').forEach(button=>{
   const pageName=button.dataset.adminPage;
   document.querySelectorAll('.side-link[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
   closeAdminMenu();
-  if(['dashboard','requests','stations','accounts','settings','profile'].includes(pageName)){
+  if(['dashboard','requests','stations','settings','profile'].includes(pageName)){
    if(!isAdminUser()){report(Error('Admin access is required.'));return}
    navigate('host');
    showAdminPage(pageName);
@@ -166,7 +169,6 @@ function showAdminPage(pageName,options={}){
   dashboard:'admin-dashboard-section',
   requests:'service-requests-section',
   stations:'admin-stations-section',
-  accounts:'admin-accounts-section',
   settings:'admin-settings-section',
   profile:'admin-profile-section'
  };
@@ -176,10 +178,12 @@ function showAdminPage(pageName,options={}){
  for(const [name,id] of Object.entries(sections))$(id).hidden=name!==pageName;
  document.querySelectorAll('.side-link[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
  if(pageName==='stations'){showAdminStationList();renderAdminStations()}
- if(pageName==='accounts')loadAdminAccounts().catch(report);
- if(pageName==='profile')renderAdminProfile();
+ if(pageName==='profile'){
+  renderAdminProfile();
+  loadAdminAccounts().catch(report);
+ }
  if(pageName==='settings')renderAdminSettings();
- $('admin-back-button').hidden=false;
+ $('admin-back-button').hidden=pageName==='dashboard';
 }
 document.querySelectorAll('[data-customer-page]').forEach(button=>{
  button.onclick=()=>{
@@ -190,7 +194,6 @@ document.querySelectorAll('[data-customer-page]').forEach(button=>{
   else if(pageName==='stations')navigate('explore');
   else if(pageName==='requests')navigate('trips');
   else if(pageName==='previous')navigate('previous');
-  else if(pageName==='profile')openProfile();
   else if(pageName==='about')openAbout();
   else if(pageName==='support')openSupport();
   else if(pageName==='settings')openSettings();
@@ -446,7 +449,6 @@ function moveSearchCentre(lat,lon,label,search=true,fit=true){
 function setupMap(){
  if(mapInitialized)return;
  mapInitialized=true;
- applyAdminPreferences();
  if(window.L){
   map=L.map('map').setView(centre,12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
@@ -475,6 +477,7 @@ function details(c){
   bookingContent='<p>This is a public directory listing. Verify compatibility, access and operating hours before travelling.</p>';
  }else if(openForBooking(c)){
   bookingContent=`<form id="booking-form">
+ fontsize
   <ol class="booking-stepper" aria-label="Booking progress"><li class="on" data-booking-step-indicator="1"><span>01</span>Charging setup</li><li data-booking-step-indicator="2"><span>02</span>Schedule</li></ol>
   <section id="booking-step-one" class="booking-step"><label>Select vehicle<select id="booking-vehicle">${vehicleOptions}</select></label>
   <label>Connector type<select id="booking-connector"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option></select></label>
@@ -486,6 +489,19 @@ function details(c){
   <label>Charging duration<select id="duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option></select></label>
   <div class="booking-cost-note"><b>Estimated cost unavailable</b><p>This station has not provided pricing. Payment processing is not available in this app.</p></div></section>
   <div class="booking-navigation"><button id="booking-back" type="button" hidden>Back</button><button id="booking-next" class="primary" type="button">Continue</button><button id="request" class="primary" type="button" hidden>Submit booking request</button></div></form>`;
+
+ <label>Select vehicle<select id="booking-vehicle">${vehicleOptions}</select></label>
+ <label>Connector type<select id="booking-connector"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option></select></label>
+ <label>Charging type<select id="booking-charge-type"><option>DC fast charging</option><option>AC charging</option></select></label>
+ <label>Available capacity<input id="booking-capacity" value="${esc(c.connector?.match(/\d+\s*kW/i)?.[0]||'50 kW')}" readonly></label>
+ <label>Booking date<input id="booking-date" type="date" required></label>
+ <label>Start time<input id="booking-time" type="time" step="60" required></label>
+ <label>Duration<input id="duration" type="number" min="1" step="1" value="1" required></label>
+ <label>Duration unit<select id="duration-unit"><option value="hours" selected>Hours</option><option value="minutes">Minutes</option></select></label>
+ <label>Payment method<select id="booking-payment"><option>Wallet</option><option>UPI</option><option>Card</option></select></label>
+ <p><b>Estimated cost:</b> <span id="booking-estimate">₹500</span></p>
+ <button id="request" class="primary" type="button">Confirm booking</button></form>`;
+ main
  }
  $('station-detail-title').textContent=c.name;
  $('station-detail-content').innerHTML=`<article class="station-detail-card"><span class="pill">${esc(stationStatus(c))}</span><p>${esc(c.address||'Address unavailable')}<br>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)} · ${km(c).toFixed(1)} km away</p><b>${esc(c.connector||'Connector details pending')}</b><p>${esc(c.info||'Operating hours: 24/7 · Availability updates when connected')}</p>${directions}${bookingContent}</article>`;
@@ -493,6 +509,7 @@ function details(c){
  navigate('station-details');
  const dateInput=$('booking-date');
  if(dateInput){dateInput.min=new Date().toISOString().slice(0,10);dateInput.value=dateInput.min}
+ fontsize
  const bookingStepOne=$('booking-step-one');
  const bookingStepTwo=$('booking-step-two');
  $('booking-next')?.addEventListener('click',()=>{
@@ -507,15 +524,30 @@ function details(c){
   document.querySelectorAll('[data-booking-step-indicator]').forEach(item=>item.classList.toggle('on',item.dataset.bookingStepIndicator==='1'));
   $('booking-vehicle').focus();
  });
+
+ const durationInput=$('duration');
+ const durationUnit=$('duration-unit');
+ const updateEstimate=()=>{
+  const minutes=bookingDurationMinutes(durationInput.value,durationUnit.value);
+  $('booking-estimate').textContent=minutes===null?'—':`₹${(minutes/60*500).toFixed(0)}`;
+ };
+ if(durationInput&&durationUnit){
+  durationInput.oninput=updateEstimate;
+  durationUnit.onchange=updateEstimate;
+  updateEstimate();
+ }
+ main
  if($('request'))$('request').onclick=run(async()=>{
   const selectedDate=$('booking-date').value;
-  const selectedTime=$('booking-time').value.split(' - ')[0];
+  const selectedTime=$('booking-time').value;
   const scheduledStartTime=new Date(`${selectedDate}T${selectedTime}`);
   if(!Number.isFinite(scheduledStartTime.getTime())||scheduledStartTime.getTime()<Date.now())throw Error('Choose a future requested date and time.');
   const requestedSlot=scheduledStartTime.toISOString();
+  const minutes=bookingDurationMinutes(durationInput.value,durationUnit.value);
+  if(minutes===null)throw Error('Enter a positive whole-number duration in minutes or hours.');
   if(demoMode){
    const id='demo-request-'+Date.now();
-   const request={id,station:c.id,host:c.owner,driver:user.uid,minutes:+$('duration').value,scheduledStartTime:requestedSlot,state:'pending',created:new Date().toISOString()};
+   const request={id,station:c.id,host:c.owner,driver:user.uid,minutes,scheduledStartTime:requestedSlot,state:'pending',created:new Date().toISOString()};
    requests=[request,...requests];
    received=[request,...received];
    navigate('trips');
@@ -523,13 +555,24 @@ function details(c){
    return;
   }
   if(!user)return account();
-  const minutes=+$('duration').value;
   $('request').disabled=true;
   try{
    await apiRequest('/api/bookings',{method:'POST',body:JSON.stringify({station:c.id,minutes,scheduledStartTime:requestedSlot})});
    navigate('trips');
   }finally{if($('request'))$('request').disabled=false}
  });
+}
+function bookingDurationMinutes(amountValue,unit){
+ const amount=Number(amountValue);
+ const multiplier=unit==='hours'?60:unit==='minutes'?1:0;
+ const minutes=amount*multiplier;
+ return multiplier>0&&Number.isSafeInteger(amount)&&amount>0&&Number.isSafeInteger(minutes)?minutes:null;
+}
+function formatBookingDuration(value){
+ const minutes=Number(value);
+ if(!Number.isSafeInteger(minutes)||minutes<1)return 'Duration unavailable';
+ const hours=Math.floor(minutes/60),remaining=minutes%60;
+ return [hours?`${hours} ${hours===1?'hour':'hours'}`:'',remaining?`${remaining} min`:''].filter(Boolean).join(' ');
 }
 async function requestOtp(){
  const email=$('email-address').value.trim().toLowerCase();
@@ -640,6 +683,7 @@ function account(){
  };
 }
 $('account').onclick=account;
+$('sidebar-profile-button').onclick=account;
 function openProfile(){
  if(!user){account();return}
  if(dialog.open)dialog.close();
@@ -700,12 +744,7 @@ function openSettings(){
  navigate('settings');
 }
 function renderSettings(){
- if($('settings-email'))$('settings-email').value=user?.email||'';
- if($('settings-phone'))$('settings-phone').value=savedSettings.phone||'';
  ['theme','language'].forEach(key=>{const control=$('settings-'+key);if(control&&savedSettings[key])control.value=savedSettings[key]});
- $('settings-email-alerts').checked=savedSettings.emailNotifications!==false;
- $('settings-push-alerts').checked=Boolean(savedSettings.pushNotifications);
- $('settings-booking-alerts').checked=savedSettings.bookingNotifications!==false;
  $('settings-biometric').checked=Boolean(savedSettings.biometric);
  $('settings-gps-status').textContent=hasLocationFix?'Enabled':'Not enabled';
  $('settings-back').onclick=goBack;
@@ -713,7 +752,7 @@ function renderSettings(){
  $('settings-delete-account').onclick=()=>{$('notice').textContent='Account deletion requests must be handled by customer support.'};
  $('settings-logout').onclick=()=>$('admin-logout').click();
  $('settings-save').onclick=()=>{
-  savedSettings={...savedSettings,phone:$('settings-phone').value.trim(),theme:$('settings-theme').value,language:$('settings-language').value,emailNotifications:$('settings-email-alerts').checked,pushNotifications:$('settings-push-alerts').checked,bookingNotifications:$('settings-booking-alerts').checked,biometric:$('settings-biometric').checked};
+  savedSettings={...savedSettings,theme:$('settings-theme').value,language:$('settings-language').value,biometric:$('settings-biometric').checked};
   window.localStorage.setItem(settingsStorageKey,JSON.stringify(savedSettings));
   applySavedSettings();
   $('notice').textContent='Settings saved.';
@@ -799,7 +838,7 @@ function panels(){
      const slot=b.scheduledStartTime||b.requestedSlot||b.slot;
      const timeLabel=slot?'Requested slot':'Submitted';
      const requestTime=displayDateTime(slot||b.created||b.requestedAt);
-     const duration=b.minutes?`${b.minutes} min`:'Duration unavailable';
+     const duration=b.minutes?formatBookingDuration(b.minutes):'Duration unavailable';
      const reference=requestReference(b.id);
      const chargerInfo=[c?.chargerId||b.chargerId||b.station,c?.connector||b.connector,c?.location||c?.address].filter(Boolean).join(' · ')||'Charger details unavailable';
      card.innerHTML=`<div class="admin-request-title"><h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(requestState(b))}">${esc(requestState(b)||'Unknown')}</span></div><p class="admin-request-charger"><strong>Charger:</strong> ${esc(chargerInfo)}</p><div class="admin-request-meta"><p><strong>${timeLabel}:</strong> ${esc(requestTime)}</p><p><strong>Duration:</strong> ${esc(duration)}</p><p><strong>Reference:</strong> ${esc(reference)}</p></div><div class="row admin-request-actions"></div>`;
@@ -807,7 +846,7 @@ function panels(){
      card.className='booking-card';
      const slot=b.scheduledStartTime||b.requestedSlot||b.slot;
      const chargerInfo=[c?.chargerId||b.chargerId||b.station,c?.connector||b.connector].filter(Boolean).join(' · ');
-     card.innerHTML=`<div class="admin-request-title"><h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(requestState(b))}">${esc(requestState(b)||'Unknown')}</span></div><p class="booking-card-charger">${esc(chargerInfo||c?.address||'Charger details unavailable')}</p><div class="booking-card-meta"><p><strong>${slot?'Scheduled':'Submitted'}:</strong> ${esc(displayDateTime(slot||b.created||b.requestedAt))}</p><p><strong>Duration:</strong> ${b.minutes?`${esc(b.minutes)} min`:'Not specified'}</p><p><strong>Reference:</strong> ${esc(requestReference(b.id))}</p></div><div class="row booking-card-actions"></div>`;
+     card.innerHTML=`<div class="admin-request-title"><h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(requestState(b))}">${esc(requestState(b)||'Unknown')}</span></div><p class="booking-card-charger">${esc(chargerInfo||c?.address||'Charger details unavailable')}</p><div class="booking-card-meta"><p><strong>${slot?'Scheduled':'Submitted'}:</strong> ${esc(displayDateTime(slot||b.created||b.requestedAt))}</p><p><strong>Duration:</strong> ${b.minutes?esc(formatBookingDuration(b.minutes)):'Not specified'}</p><p><strong>Reference:</strong> ${esc(requestReference(b.id))}</p></div><div class="row booking-card-actions"></div>`;
      for(const next of id==='jobs'?actions(requestState(b),false):[]){
       const label={cancelled:'Cancel',active:'Start session',completed:'Complete session'}[next];
       if(label&&card.lastElementChild)button(card.lastElementChild,label,()=>change(b,next));
@@ -968,7 +1007,7 @@ function renderStationRequestList(target,items,emptyMessage){
   const state=document.createElement('span');state.className=`pill ${statusClass(request.state)}`;state.textContent=request.state||'Unknown';
   const detail=document.createElement('p');
   const requestedSlot=request.scheduledStartTime||request.requestedSlot||request.slot;
-  const duration=request.minutes?`${request.minutes} min`:'Duration unavailable';
+  const duration=request.minutes?formatBookingDuration(request.minutes):'Duration unavailable';
   const when=requestedSlot?`Requested slot: ${displayDateTime(requestedSlot)}`:`Submitted: ${displayDateTime(request.created||request.requestedAt)}`;
   detail.textContent=`${duration} · ${when}`;
   heading.append(ref,state);card.append(heading,detail);target.append(card);
@@ -1041,23 +1080,9 @@ function renderAdminProfile(){
 function renderAdminSettings(){
  const appearanceValue=$('admin-appearance-value');
  if(appearanceValue)appearanceValue.textContent=document.body?.classList?.contains?.('light-theme')?'Light mode':'Dark mode';
- const citySelect=$('admin-default-city');
- if(!citySelect.options.length){
-  for(const name of Object.keys(cities))citySelect.add(new Option(name,name));
- }
- const savedCity=window.localStorage.getItem('scarfaceDefaultSearchCity');
- const savedRadius=window.localStorage.getItem('scarfaceDefaultSearchRadius');
- citySelect.value=cities[savedCity]?savedCity:'Hyderabad';
- $('admin-default-radius').value=['2','5','10','20'].includes(savedRadius)?savedRadius:'5';
 }
 function openAdminSetting(setting){
  switch(setting){
-  case 'account':
-   showAdminPage('profile');
-   return;
-  case 'notifications':
-   modal('Notifications','<p>Pending requests and active sessions are shown in Customer Service Requests.</p><p>Email alert delivery is not configured in this app.</p>');
-   return;
   case 'appearance':{
    const current=document.body?.classList?.contains?.('light-theme')?'light':'dark';
    modal('Appearance',`<p>Choose how Scarface EV looks on this device.</p><div class="appearance-options"><button type="button" id="appearance-dark" ${current==='dark'?'disabled':''}>Dark mode</button><button type="button" id="appearance-light" ${current==='light'?'disabled':''}>Light mode</button></div>`);
@@ -1091,12 +1116,6 @@ function setAppAppearance(mode){
  const appearanceValue=$('admin-appearance-value');
  if(appearanceValue)appearanceValue.textContent=mode==='light'?'Light mode':'Dark mode';
  if(dialog?.open)dialog.close();
-}
-function applyAdminPreferences(){
- const savedCity=window.localStorage.getItem('scarfaceDefaultSearchCity');
- const savedRadius=window.localStorage.getItem('scarfaceDefaultSearchRadius');
- if(cities[savedCity])centre=cities[savedCity];
- if(['2','5','10','20'].includes(savedRadius))$('radius').value=savedRadius;
 }
 function fileAsDataUrl(file){
  return new Promise((resolve,reject)=>{
@@ -1153,16 +1172,6 @@ function setupAdminPages(){
   $('admin-profile-image').value='';
   $('admin-profile-status').textContent='Profile photo removed.';
   setProfileButton();renderAdminProfile();
- });
- $('admin-settings-form').onsubmit=run(async event=>{
-  event.preventDefault();
-  const city=$('admin-default-city').value,radius=$('admin-default-radius').value;
-  if(!cities[city]||!['2','5','10','20'].includes(radius))throw Error('Choose a valid city and search radius.');
-  window.localStorage.setItem('scarfaceDefaultSearchCity',city);
-  window.localStorage.setItem('scarfaceDefaultSearchRadius',radius);
-  centre=cities[city];$('radius').value=radius;manualSearchCentre=false;
-  if(mapInitialized)moveSearchCentre(...centre,city,false,true);
-  $('admin-settings-status').textContent='Preferences saved on this device.';
  });
 }
 async function refreshRemoteData(){
