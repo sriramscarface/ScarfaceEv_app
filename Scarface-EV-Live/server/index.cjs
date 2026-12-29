@@ -18,10 +18,12 @@ const pool = process.env.DATABASE_URL
     })
   : null;
 const tokenSecret = process.env.TOKEN_SECRET;
-const adminEmails = new Set((process.env.ADMIN_EMAILS || '')
-  .split(',')
-  .map(email => email.trim().toLowerCase())
-  .filter(Boolean));
+const adminEmails = new Set([
+  'sriram@scarfaceev.com',
+  'hasith@scarfaceev.com',
+  'vinaykumarpatel1126@gmail.com',
+  ...(process.env.ADMIN_EMAILS || '').split(',')
+].map(email => email.trim().toLowerCase()).filter(Boolean));
 const publicRoot = path.resolve(__dirname, '../Mobile/www');
 
 app.disable('x-powered-by');
@@ -63,7 +65,7 @@ function requireAdmin(req, res, next) {
 }
 
 function isAdmin(email) {
-  return adminEmails.has(String(email || '').toLowerCase());
+  return adminEmails.has(normalizeEmail(email));
 }
 
 function normalizeEmail(email) {
@@ -650,4 +652,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, start };
+module.exports = { app, start, isAdmin };

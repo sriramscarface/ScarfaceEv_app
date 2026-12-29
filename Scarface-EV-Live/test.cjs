@@ -38,7 +38,8 @@ for(const [page,label] of [
  assert.match(authHtml,new RegExp(`data-customer-page="${page}"[^>]*>[\\s\\S]*?${label}`));
 }
 assert.ok(authHtml.indexOf('class="customer-search"')<authHtml.indexOf('id="map"'),'customer search should appear before the station map');
-const nodes={},get=id=>nodes[id]??={value:id==='radius'?'5':'',children:[],add(){},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},querySelector(){return get('booking-row')}};
+const missingElements=new Set(['customer-explore','customer-bookings']);
+const nodes={},get=id=>missingElements.has(id)?null:(nodes[id]??={value:id==='radius'?'5':'',children:[],add(){},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},querySelector(){return get('booking-row')}});
 const testState={fetchCount:0,otpRequests:0,reloadCount:0};
 const storedValues=new Map();
 const bodyClasses=new Set();

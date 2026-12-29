@@ -14,9 +14,10 @@ RUN THE API LOCALLY
 
 1. Create a PostgreSQL database and configure server/.env from server/.env.example.
    Keep the real .env file and all credentials private.
-2. Set DATABASE_URL, TOKEN_SECRET (32+ random characters), ADMIN_EMAILS, and
+2. Set DATABASE_URL, TOKEN_SECRET (32+ random characters), and
    SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASSWORD and SMTP_FROM.
-   ADMIN_EMAILS seeds the initial administrators. Existing admins can add further
+   The three configured admin addresses are granted admin access automatically;
+   ADMIN_EMAILS can optionally add more. Existing admins can add further
    verified-email admin accounts from the Admin Accounts page.
 3. In PowerShell, from server/, run npm install, then node --env-file=.env index.cjs.
    The API initializes its schema and serves the browser app at http://localhost:5180.
