@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const { after, test } = require('node:test');
-const { app, isAdmin } = require('./index.cjs');
+const { app, isAdmin, parseBookingMinutes } = require('./index.cjs');
 
 const server = app.listen(0, '127.0.0.1');
 const ready = new Promise((resolve, reject) => {
@@ -28,6 +28,16 @@ test('recognizes the three configured admin addresses regardless of case or whit
   assert.equal(isAdmin(' HASITH@SCARFACEEV.COM '), true);
   assert.equal(isAdmin('VinayKumarPatel1126@gmail.com'), true);
   assert.equal(isAdmin('customer@example.invalid'), false);
+});
+
+test('accepts positive whole-minute booking durations without a preset cap', () => {
+  assert.equal(parseBookingMinutes(1), 1);
+  assert.equal(parseBookingMinutes(90), 90);
+  assert.equal(parseBookingMinutes(24 * 60), 24 * 60);
+  assert.equal(parseBookingMinutes(Number.MAX_SAFE_INTEGER), Number.MAX_SAFE_INTEGER);
+  for (const value of [0, -1, 1.5, NaN, Infinity, '']) {
+    assert.throws(() => parseBookingMinutes(value), error => error.status === 400);
+  }
 });
 
 test('health endpoint reports database readiness explicitly', async () => {
