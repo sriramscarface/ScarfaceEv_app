@@ -16,10 +16,18 @@ assert.match(authHtml,/id="admin-station-pending-requests"/);
 assert.match(authHtml,/id="admin-station-active-requests"/);
 assert.match(authHtml,/id="admin-station-previous-requests"/);
 assert.match(authHtml,/id="admin-request-filters"/);
+assert.match(authHtml,/id="customer-bottom-nav"/);
+assert.doesNotMatch(authHtml,/mailto:.*scarfaceev\.com|tel:\+91/);
 for(const filter of ['all','upcoming','active','completed','cancelled','pending'])assert.match(authHtml,new RegExp(`data-booking-filter="${filter}"`));
 for(const setting of ['account','notifications','appearance','privacy','language','about','logout'])assert.match(authHtml,new RegExp(`data-setting-action="${setting}"`));
 assert.match(authHtml,/class="admin-map-preferences"/);
 assert.match(styleCss,/body\.light-theme/);
+assert.match(styleCss,/#080D12/);
+assert.match(styleCss,/#F0F4F5/);
+assert.match(src,/Estimated cost unavailable/);
+assert.match(src,/booking-stepper/);
+assert.match(src,/booking-step-two/);
+assert.doesNotMatch(src,/₹500|booking-payment|₹0\.00|wallet top-up/i);
 assert.match(authHtml,/id="request-page-title"/);
 assert.match(authHtml,/data-request-filter="pending"/);
 assert.match(src,/id="booking-date"/);
@@ -59,8 +67,8 @@ const context={document:{body:{classList:{contains:name=>bodyClasses.has(name),t
  return {ok:true,json:async()=>({elements:[{lat:17.385,lon:78.4867,tags:{name:'A'}}]})}
 }};
 vm.runInNewContext(src+'\n'+`(async()=>{
- assert.equal(bodyClasses.has('light-theme'),true,'the new default appearance is light');
- assert.equal(bodyClasses.has('dark-theme'),false);
+ assert.equal(bodyClasses.has('dark-theme'),true,'the new default appearance is dark');
+ assert.equal(bodyClasses.has('light-theme'),false);
  setAppAppearance('dark');
  assert.equal(bodyClasses.has('dark-theme'),true);
  assert.equal(bodyClasses.has('light-theme'),false);

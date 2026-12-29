@@ -6,7 +6,7 @@ enum Constants {
     // MARK: - App Info
     enum App {
         static let name = "Scarface EV"
-        static let tagline = "Share chargers. Drive green."
+        static let tagline = "Smart Charging. Seamless Mobility."
         static let version = "1.0.0"
     }
     

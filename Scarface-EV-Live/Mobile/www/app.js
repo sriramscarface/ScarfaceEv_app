@@ -16,11 +16,14 @@ const favouritesStorageKey='scarfaceEvFavourites';
 let vehicles=JSON.parse(window.localStorage.getItem(vehicleStorageKey)||'[]');
 let favourites=JSON.parse(window.localStorage.getItem(favouritesStorageKey)||'[]');
 let savedSettings=JSON.parse(window.localStorage.getItem(settingsStorageKey)||'{}');
-if(!savedSettings.theme)savedSettings.theme=window.localStorage.getItem('scarfaceTheme')||'light';
+if(!savedSettings.theme)savedSettings.theme=window.localStorage.getItem('scarfaceTheme')||'dark';
 const sessionKey='scarfaceApiSession';
 let sessionToken=window.localStorage.getItem(sessionKey);
 const apiBase=(window.SCARFACE_API_URL||window.localStorage.getItem('scarfaceApiBaseURL')||'').replace(/\/$/,'');
-document.body?.classList?.toggle?.('light-theme',window.localStorage.getItem('scarfaceTheme')!=='dark');
+const initialPrefersDark=window.matchMedia?.('(prefers-color-scheme: dark)').matches||false;
+const initialDark=savedSettings.theme==='dark'||(savedSettings.theme==='system'&&initialPrefersDark);
+document.body?.classList?.toggle?.('dark-theme',initialDark);
+document.body?.classList?.toggle?.('light-theme',!initialDark);
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function dateValue(value){
  if(value?.toDate)return value.toDate();
@@ -80,6 +83,7 @@ function showRoleDashboard(u){
  if($('admin-back-button'))$('admin-back-button').hidden=!admin;
  if($('admin-menu'))$('admin-menu').hidden=!admin;
  if($('customer-menu'))$('customer-menu').hidden=admin;
+ if($('customer-bottom-nav'))$('customer-bottom-nav').hidden=admin;
  document.body?.classList?.toggle?.('admin-mode',admin);
  document.body?.classList?.toggle?.('customer-mode',!admin);
  document.body?.classList?.add?.('dashboard-mode');
@@ -236,6 +240,8 @@ function navigate(p,fromHistory=false){
  $('station-detail-page').hidden=p!=='station-details';
  $('settings-page').hidden=p!=='settings';
  document.querySelectorAll('.role-nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
+ const bottomPage=p==='customer'||p==='explore'?'explore':p==='trips'?'trips':p==='previous'?'previous':'';
+ document.querySelectorAll('[data-bottom-page]').forEach(button=>button.classList.toggle('on',button.dataset.bottomPage===bottomPage));
  document.querySelectorAll('[data-customer-page]').forEach(item=>{
   const target=item.dataset.customerPage;
   item.classList.toggle('on',target===(p==='customer'?'dashboard':p==='explore'?'stations':p==='trips'?'requests':p));
@@ -254,6 +260,11 @@ function goBack(){
 }
 document.querySelectorAll('[data-page-back]').forEach(button=>button.onclick=goBack);
 document.querySelectorAll('.role-nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
+document.querySelectorAll('[data-bottom-page]').forEach(button=>button.onclick=()=>{
+ const target=button.dataset.bottomPage;
+ if(target==='wallet')openWallet();
+ else if(['explore','trips','previous'].includes(target))navigate(target);
+});
 document.querySelectorAll('[data-booking-filter]').forEach(button=>{
  button.onclick=()=>setBookingFilter(button.dataset.bookingFilter);
 });
@@ -464,16 +475,17 @@ function details(c){
   bookingContent='<p>This is a public directory listing. Verify compatibility, access and operating hours before travelling.</p>';
  }else if(openForBooking(c)){
   bookingContent=`<form id="booking-form">
- <label>Select vehicle<select id="booking-vehicle">${vehicleOptions}</select></label>
- <label>Connector type<select id="booking-connector"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option></select></label>
- <label>Charging type<select id="booking-charge-type"><option>DC fast charging</option><option>AC charging</option></select></label>
- <label>Available capacity<input id="booking-capacity" value="${esc(c.connector?.match(/\d+\s*kW/i)?.[0]||'50 kW')}" readonly></label>
- <label>Booking date<input id="booking-date" type="date" required></label>
- <label>Time slot<select id="booking-time"><option>09:00 - 10:00</option><option>10:00 - 11:00</option><option>14:00 - 15:00</option><option>18:00 - 19:00</option></select></label>
- <label>Charging duration<select id="duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option></select></label>
- <label>Payment method<select id="booking-payment"><option>Wallet</option><option>UPI</option><option>Card</option></select></label>
- <p><b>Estimated cost:</b> <span id="booking-estimate">₹500</span></p>
- <button id="request" class="primary" type="button">Confirm booking</button></form>`;
+  <ol class="booking-stepper" aria-label="Booking progress"><li class="on" data-booking-step-indicator="1"><span>01</span>Charging setup</li><li data-booking-step-indicator="2"><span>02</span>Schedule</li></ol>
+  <section id="booking-step-one" class="booking-step"><label>Select vehicle<select id="booking-vehicle">${vehicleOptions}</select></label>
+  <label>Connector type<select id="booking-connector"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option></select></label>
+  <label>Charging type<select id="booking-charge-type"><option>DC fast charging</option><option>AC charging</option></select></label>
+  <label>Available capacity<input id="booking-capacity" value="${esc(c.connector?.match(/\d+\s*kW/i)?.[0]||'50 kW')}" readonly></label>
+  <p class="field-note">Vehicle and connector preferences are not stored with this booking yet.</p></section>
+  <section id="booking-step-two" class="booking-step" hidden><label>Booking date<input id="booking-date" type="date" required></label>
+  <label>Time slot<select id="booking-time"><option>09:00 - 10:00</option><option>10:00 - 11:00</option><option>14:00 - 15:00</option><option>18:00 - 19:00</option></select></label>
+  <label>Charging duration<select id="duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option></select></label>
+  <div class="booking-cost-note"><b>Estimated cost unavailable</b><p>This station has not provided pricing. Payment processing is not available in this app.</p></div></section>
+  <div class="booking-navigation"><button id="booking-back" type="button" hidden>Back</button><button id="booking-next" class="primary" type="button">Continue</button><button id="request" class="primary" type="button" hidden>Submit booking request</button></div></form>`;
  }
  $('station-detail-title').textContent=c.name;
  $('station-detail-content').innerHTML=`<article class="station-detail-card"><span class="pill">${esc(stationStatus(c))}</span><p>${esc(c.address||'Address unavailable')}<br>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)} · ${km(c).toFixed(1)} km away</p><b>${esc(c.connector||'Connector details pending')}</b><p>${esc(c.info||'Operating hours: 24/7 · Availability updates when connected')}</p>${directions}${bookingContent}</article>`;
@@ -481,8 +493,20 @@ function details(c){
  navigate('station-details');
  const dateInput=$('booking-date');
  if(dateInput){dateInput.min=new Date().toISOString().slice(0,10);dateInput.value=dateInput.min}
- const durationSelect=$('duration');
- if(durationSelect)durationSelect.onchange=()=>{$('booking-estimate').textContent=`₹${(+durationSelect.value/60*500).toFixed(0)}`}
+ const bookingStepOne=$('booking-step-one');
+ const bookingStepTwo=$('booking-step-two');
+ $('booking-next')?.addEventListener('click',()=>{
+  bookingStepOne.hidden=true;bookingStepTwo.hidden=false;
+  $('booking-back').hidden=false;$('booking-next').hidden=true;$('request').hidden=false;
+  document.querySelectorAll('[data-booking-step-indicator]').forEach(item=>item.classList.toggle('on',item.dataset.bookingStepIndicator==='2'));
+  $('booking-date').focus();
+ });
+ $('booking-back')?.addEventListener('click',()=>{
+  bookingStepTwo.hidden=true;bookingStepOne.hidden=false;
+  $('booking-back').hidden=true;$('booking-next').hidden=false;$('request').hidden=true;
+  document.querySelectorAll('[data-booking-step-indicator]').forEach(item=>item.classList.toggle('on',item.dataset.bookingStepIndicator==='1'));
+  $('booking-vehicle').focus();
+ });
  if($('request'))$('request').onclick=run(async()=>{
   const selectedDate=$('booking-date').value;
   const selectedTime=$('booking-time').value.split(' - ')[0];
@@ -620,20 +644,48 @@ function openProfile(){
  if(!user){account();return}
  if(dialog.open)dialog.close();
  const vehicleRows=vehicles.length?vehicles.map((v,i)=>`<div class="vehicle-row"><div><b>${esc(v.brand)} ${esc(v.model)}</b><br><small>${esc(v.registration)} · ${esc(v.battery||'Battery not set')} · ${esc(v.connector||'Connector not set')}</small></div><button type="button" data-remove-vehicle="${i}" aria-label="Remove vehicle">Remove</button></div>`).join(''):'<p>No EVs added yet.</p>';
+ const imageUrl=user.profileImageURL&&!demoMode?`${apiBase}${user.profileImageURL}`:'';
+ const initial=(user.displayName||user.email||'?').trim().charAt(0).toUpperCase()||'?';
+ const verificationStatus=demoMode?'Local demo · not verified':'Email verified';
  $('profile-content').innerHTML=`<div class="profile-grid">
- <article><h3>Personal information</h3><label>Profile photo<input id="profile-photo" type="file" accept="image/*"></label><label>Full name<input id="profile-name" value="${esc(user.displayName||'')}"></label></article>
- <article><h3>Contact details</h3><label>Email<input value="${esc(user.email||'')}" readonly></label><label>Mobile number<input id="profile-mobile" value="${esc(savedSettings.phone||user.phoneNumber||'')}" placeholder="+91 mobile number"></label><p><span class="pill">Email verified</span></p></article>
- <article><h3>My vehicles</h3>${vehicleRows}<label>Brand<input id="vehicle-brand" placeholder="Tata"></label><label>Model<input id="vehicle-model" placeholder="Nexon EV"></label><label>Registration number<input id="vehicle-registration" placeholder="TS 00 AB 1234"></label><label>Battery capacity<input id="vehicle-battery" placeholder="40 kWh"></label><label>Connector type<select id="vehicle-connector"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option></select></label><button id="add-vehicle" class="primary" type="button">Add vehicle</button></article>
- <article><h3>Account security</h3><p>Sign-in: Email verification</p><button type="button" id="profile-security">Security settings</button><h3>Notifications</h3><label><input type="checkbox" checked> Booking alerts</label><label><input type="checkbox" checked> Charging alerts</label></article></div><button id="profile-save" class="primary" type="button">Save profile</button>`;
+ <article><h3>Personal information</h3><div class="profile-avatar-wrap"><img id="profile-photo-preview" class="profile-avatar" src="${esc(imageUrl)}" alt="Profile photo" ${imageUrl?'':'hidden'}><span id="profile-photo-initials" class="profile-avatar profile-avatar-initials" ${imageUrl?'hidden':''}>${esc(initial)}</span></div><label>Profile photo<input id="profile-photo" type="file" accept="image/jpeg,image/png" ${demoMode?'disabled':''}></label><p class="field-note">${demoMode?'Profile photo updates require the live server.':'JPEG or PNG, under 1 MB.'}</p><label>Full name<input id="profile-name" value="${esc(user.displayName||'')}" autocomplete="name"></label></article>
+ <article><h3>Contact details</h3><label>Email<input value="${esc(user.email||'')}" readonly></label><label>Mobile number<input id="profile-mobile" type="tel" value="${esc(savedSettings.phone||user.phoneNumber||'')}" placeholder="Mobile number" autocomplete="tel"></label><p><span class="pill">${esc(verificationStatus)}</span></p></article>
+ <article><h3>My vehicles</h3><p class="field-note">Vehicle details are saved on this device and are not synced to your account.</p>${vehicleRows}<label>Brand<input id="vehicle-brand" placeholder="Tata"></label><label>Model<input id="vehicle-model" placeholder="Nexon EV"></label><label>Registration number<input id="vehicle-registration" placeholder="TS 00 AB 1234"></label><label>Battery capacity<input id="vehicle-battery" placeholder="40 kWh"></label><label>Connector type<select id="vehicle-connector"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option></select></label><button id="add-vehicle" class="primary" type="button">Add vehicle</button></article>
+ <article><h3>Saved addresses</h3><p>Saved addresses are not available in this build.</p><h3>Account security</h3><p>Sign-in uses email verification.</p><button type="button" id="profile-security">Security settings</button></article></div><button id="profile-save" class="primary" type="button">Save profile</button>`;
  navigate('profile');
  $('profile-back').onclick=goBack;
- $('profile-save').onclick=()=>{
-  user.displayName=$('profile-name').value.trim()||user.displayName;
-  savedSettings.phone=$('profile-mobile').value.trim();
+ $('profile-photo').onchange=run(async()=>{
+  const file=$('profile-photo').files[0];
+  if(!file)return;
+  if(demoMode)throw Error('Profile photo updates require the live server.');
+  if(!['image/jpeg','image/png'].includes(file.type)||file.size>1_000_000)
+   throw Error('Choose a JPEG or PNG image under 1 MB.');
+  const dataUrl=await fileAsDataUrl(file);
+  const image=await apiRequest('/api/users/me/avatar',{method:'POST',body:JSON.stringify({
+   contentType:file.type,data:dataUrl.split(',')[1]
+  })});
+  user=image.user;
+  $('profile-photo-preview').src=`${apiBase}${user.profileImageURL}`;
+  $('profile-photo-preview').hidden=false;
+  $('profile-photo-initials').hidden=true;
+  setProfileButton();
+  $('notice').textContent='Profile photo saved.';
+ });
+ $('profile-save').onclick=run(async()=>{
+  const name=$('profile-name').value.trim();
+  const phone=$('profile-mobile').value.trim();
+  if(!name)throw Error('Enter your name.');
+  if(!demoMode){
+   const profile={name};
+   if(phone)profile.phoneNumber=phone;
+   const updated=await apiRequest('/api/users/me',{method:'PATCH',body:JSON.stringify(profile)});
+   user=updated.user;
+  }else user.displayName=name;
+  savedSettings.phone=phone;
   window.localStorage.setItem(settingsStorageKey,JSON.stringify(savedSettings));
   setProfileButton();
-  $('notice').textContent='Profile saved.';
- };
+  $('notice').textContent=demoMode?'Profile saved on this device.':'Profile saved.';
+ });
  $('add-vehicle').onclick=()=>{
   const brand=$('vehicle-brand').value.trim(),model=$('vehicle-model').value.trim(),registration=$('vehicle-registration').value.trim();
   if(!brand||!model||!registration)return report(Error('Enter the brand, model and registration number.'));
@@ -677,22 +729,13 @@ function applySavedSettings(){
 function openSupport(){
  if(dialog.open)dialog.close();
  navigate('support');
- $('support-form').onsubmit=e=>{
-  e.preventDefault();
-  const subject=encodeURIComponent('Scarface EV support request');
-  const body=encodeURIComponent($('support-message').value.trim());
-  const href=`mailto:support@scarfaceev.com?subject=${subject}&body=${body}`;
-  $('support-status').innerHTML=`Your email app can send this report: <a href="${esc(href)}">Email support</a>`;
- };
 }
 function openAbout(){
  if(dialog.open)dialog.close();
  navigate('about');
 }
 function openWallet(){
- modal('Wallet',`<h3>Available balance</h3><p style="font-size:34px;color:#075940;margin:4px 0"><b>₹0.00</b></p><p>No wallet transactions yet.</p><button class="primary" type="button" id="add-money">Add money</button><button type="button" id="wallet-history">View transactions</button>`);
- $('add-money').onclick=()=>report(Error('Wallet top-up will be available when payment integration is enabled.'));
- $('wallet-history').onclick=()=>navigate('trips');
+ modal('Wallet',`<section class="wallet-unavailable" role="status"><span class="wallet-icon" aria-hidden="true">◉</span><h3>Wallet unavailable</h3><p>Payment processing, balance information, payment methods and transaction history are unavailable because a payment gateway is not connected.</p></section>`);
 }
 function addStation(){
  if(demoMode){report(Error('Local demo preview only. Sign in with a verification code to publish a charger.'));return}
