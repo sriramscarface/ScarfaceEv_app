@@ -1,7 +1,35 @@
 const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('node:fs')
 const src=fs.readFileSync(__dirname+'/Mobile/www/app.js','utf8');
 const authHtml=fs.readFileSync(__dirname+'/Mobile/www/index.html','utf8');
+const styleCss=fs.readFileSync(__dirname+'/Mobile/www/style.css','utf8');
 assert.doesNotMatch(authHtml,/phone-auth|phone-login|otp-login|Login with mobile number/);
+assert.match(authHtml,/ev-login-illustration\.png/);
+assert.match(authHtml,/class="auth-visual"/);
+assert.match(authHtml,/id="charger-details" class="admin-dashboard-stations"/);
+assert.match(authHtml,/id="admin-station-search"/);
+assert.match(authHtml,/id="admin-profile-image"/);
+assert.match(authHtml,/id="admin-invite-form"/);
+assert.match(authHtml,/class="admin-summary-card" data-admin-page="stations"/);
+assert.match(authHtml,/id="admin-back-button"/);
+assert.match(authHtml,/id="admin-station-detail-back"/);
+assert.match(authHtml,/id="admin-station-pending-requests"/);
+assert.match(authHtml,/id="admin-station-active-requests"/);
+assert.match(authHtml,/id="admin-station-previous-requests"/);
+assert.match(authHtml,/id="admin-request-filters"/);
+for(const filter of ['all','upcoming','active','completed','cancelled','pending'])assert.match(authHtml,new RegExp(`data-booking-filter="${filter}"`));
+for(const setting of ['account','notifications','appearance','privacy','language','about','logout'])assert.match(authHtml,new RegExp(`data-setting-action="${setting}"`));
+assert.match(authHtml,/class="admin-map-preferences"/);
+assert.match(styleCss,/body\.light-theme/);
+assert.match(authHtml,/id="request-page-title"/);
+assert.match(authHtml,/data-request-filter="pending"/);
+assert.match(src,/id="scheduled-start"/);
+assert.doesNotMatch(authHtml,/admin-account-count-summary|Administrator profile/);
+assert.doesNotMatch(authHtml,/admin-overview-(avatar|name|email)/);
+assert.match(src,/querySelectorAll\('\.role-nav button'\)/);
+assert.doesNotMatch(src,/querySelectorAll\('nav button'\)/);
+const requestSection=authHtml.slice(authHtml.indexOf('id="service-requests-section"'),authHtml.indexOf('id="admin-stations-section"'));
+assert.match(requestSection,/id="incoming"/);
+assert.doesNotMatch(requestSection,/admin-account|profile-summary|charger-details/);
 for(const [page,label] of [
  ['dashboard','Dashboard'],['requests','Booking Request'],['stations','Nearby Stations'],
  ['previous','Previous bookings'],['about','About Us'],['support','Support'],
@@ -10,12 +38,13 @@ for(const [page,label] of [
  assert.match(authHtml,new RegExp(`data-customer-page="${page}"[^>]*>[\\s\\S]*?${label}`));
 }
 assert.ok(authHtml.indexOf('class="customer-search"')<authHtml.indexOf('id="map"'),'customer search should appear before the station map');
-const nodes={},get=id=>nodes[id]??={value:id==='radius'?'5':'',add(){},append(){},replaceChildren(){},querySelector(){return get('booking-row')}};
-const testState={fetchCount:0,otpRequests:0};
+const nodes={},get=id=>nodes[id]??={value:id==='radius'?'5':'',children:[],add(){},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},querySelector(){return get('booking-row')}};
+const testState={fetchCount:0,otpRequests:0,reloadCount:0};
 const storedValues=new Map();
-const context={document:{querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{isSecureContext:true,scrollTo(){},location:{origin:'http://localhost:5180',pathname:'/',hostname:'localhost'},localStorage:{
+const bodyClasses=new Set();
+const context={document:{body:{classList:{contains:name=>bodyClasses.has(name),toggle(name,enabled){if(enabled)bodyClasses.add(name);else bodyClasses.delete(name)}}},querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{isSecureContext:true,scrollTo(){},location:{origin:'http://localhost:5180',pathname:'/',hostname:'localhost',reload(){testState.reloadCount++}},localStorage:{
  setItem:(key,value)=>storedValues.set(key,value),getItem:key=>storedValues.get(key)||null,removeItem:key=>storedValues.delete(key)
-}},L:null,storedValues,navigator:{geolocation:{
+}},L:null,storedValues,bodyClasses,navigator:{geolocation:{
  watchPosition(success){testState.locationSuccess=success;return 17},clearWatch(id){testState.clearedWatch=id}
 }},confirm:()=>true,Option:class{},AbortController,URLSearchParams,setTimeout,clearTimeout,assert,testState,fetch:async(url,opt)=>{
  if(String(url).includes('/api/auth/request-otp')){
@@ -73,17 +102,35 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  const decoded=decode([{center:{lat:10,lon:11},tags:{'socket:type2':'2'}},{lat:2,lon:3,tags:{access:'private'}}]);
  assert.equal(decoded.length,1);assert.equal(decoded[0].connector,'type2');
  assert.equal(actions('pending',false).includes('accepted'),false);
+ assert.equal(actions('pending',true).join(','),'accepted,cancelled');
  assert.equal(actions('accepted',true).includes('active'),false);
+ const customerBookings=[
+  {state:'pending'},
+  {status:'accepted'},
+  {state:'active'},
+  {state:'completed'},
+  {state:'declined'}
+ ];
+ assert.equal(bookingsForFilter(customerBookings,'upcoming').length,2,'upcoming includes pending and accepted bookings');
+ assert.equal(bookingsForFilter(customerBookings,'active').length,1);
+ assert.equal(bookingsForFilter(customerBookings,'completed').length,1);
+ assert.equal(bookingsForFilter(customerBookings,'cancelled').length,1,'declined requests appear under cancelled');
  user={uid:'D',emailVerified:false};
  navigate('explore');
  const mapLayers={items:[],clearLayers(){this.items=[]}};
  L={circleMarker:(coords,options)=>({coords,options,addTo(target){if(target.items)target.items.push(this);return this},bindTooltip(){return this},on(){return this},remove(){}}),latLngBounds:points=>points};
  markers=mapLayers;map={setView(){},getZoom(){return 12},fitBounds(bounds){this.bounds=bounds}};
  hosts=[
-  {id:'station000000000001',name:'Far A',address:'',connector:'CCS2',lat:18,lon:78,owner:'X',enabled:true,lock:''},
-  {id:'station000000000002',name:'Far B',address:'',connector:'CCS2',lat:19,lon:79,owner:'Y',enabled:true,lock:''}
+  {id:'station000000000001',name:'Far A',address:'',connector:'DC Fast CCS2',lat:18,lon:78,owner:'X',enabled:true,lock:''},
+  {id:'station000000000002',name:'Far B',address:'',connector:'CCS2',lat:19,lon:79,owner:'Y',enabled:false,lock:''}
  ];
- directory=[];$('radius').value='5';hasLocationFix=false;showStations();
+ directory=[];$('radius').value='1000';hasLocationFix=false;showStations();
+ assert.equal(mapLayers.items[0].options.fillColor,'#22C55E','available stations use the Nordic green semantic color');
+ assert.equal(mapLayers.items[0].options.color,'#885CF6','DC fast stations use the Nordic violet charger-type accent');
+ assert.equal(mapLayers.items[1].options.fillColor,'#EF4444','paused stations use the Nordic red semantic color');
+ assert.equal(statusClass(stationStatus(hosts[0])),'status-available');
+ assert.equal(statusClass(stationStatus(hosts[1])),'status-out-of-order');
+$('radius').value='5';showStations();
  assert.equal(mapLayers.items.length,2,'registered chargers should be marked regardless of radius');
  fitAllStations();assert.equal(map.bounds.length,2,'map bounds should include every registered charger');
  assert.equal($('gps').textContent,'Stop location tracking');
@@ -99,4 +146,74 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  assert.equal($('position').textContent,locationLabel,'moving the search centre must not change GPS status');
  assert.match($('search-position').textContent,/18\.00000, 78\.00000/);
  $('gps').onclick();assert.equal(testState.clearedWatch,17);assert.equal($('gps').textContent,'◎ My location');
-})()`,context).then(()=>console.log('Map fixture and simulated booking tests passed.')).catch(e=>{console.error(e);process.exitCode=1})
+ user={uid:'admin',roles:['admin']};demoMode=false;
+ hosts=[
+  {id:'east',chargerId:'charger-east-1',owner:'owner-a',name:'East Hub',location:'East district',address:'East district',connector:'CCS2',enabled:true},
+  {id:'east-2',chargerId:'charger-east-2',owner:'owner-a',name:'East Hub',location:'East district',address:'East district',connector:'Type 2',enabled:true},
+  {id:'west',owner:'owner-b',name:'West Point',location:'West district',address:'West district',connector:'Type 2',enabled:true}
+ ];
+ $('admin-station-search').value='west';
+ renderAdminStations();
+ assert.equal($('admin-station-list').children.length,1,'admin station search filters the visible station rows');
+ $('admin-station-search').value='no matching station';
+ renderAdminStations();
+ assert.equal($('admin-station-list').children.length,0);
+ assert.match($('admin-station-list').textContent,/No stations match/);
+ showAdminPage('stations');
+ assert.equal($('admin-stations-section').hidden,false);
+ assert.equal($('admin-dashboard-section').hidden,true);
+ showAdminPage('requests');
+ assert.equal($('service-requests-section').hidden,false);
+ assert.equal($('admin-stations-section').hidden,true);
+ adminPageHistory=[];currentAdminPage='dashboard';selectedAdminStationId=null;
+ showAdminPage('requests');
+ assert.equal($('admin-back-button').hidden,false);
+ goBackAdminPage();
+ assert.equal(currentAdminPage,'dashboard');
+ received=[
+  {id:'pending-1',station:'east',state:'pending',minutes:30,created:'2026-01-01T10:00:00Z'},
+  {id:'previous-1',station:'east',state:'completed',minutes:60,created:'2026-01-02T10:00:00Z'},
+  {id:'active-2',chargerId:'charger-east-2',state:'active',minutes:30,created:'2026-01-02T11:00:00Z'},
+  {id:'other-1',station:'west',state:'pending',minutes:30,created:'2026-01-03T10:00:00Z'}
+ ];
+ setAdminRequestFilter('pending');
+ assert.equal($('request-count-badge').textContent,'2 requests');
+ assert.equal($('request-page-title').textContent,'Pending requests');
+ setAdminRequestFilter('all');
+ assert.equal($('request-count-badge').textContent,'4 requests');
+ assert.equal($('request-page-title').textContent,'Customer Service Requests');
+ const dashboardStations=groupDashboardStations(hosts);
+ assert.equal(dashboardStations.length,2,'chargers at one site are grouped beneath one station');
+ assert.equal(dashboardStations[0].chargers.length,2,'a station group retains each charger');
+ const stationRequests=stationRequestsFor(hosts[0]);
+ assert.equal(stationRequests.pending.length,1);
+ assert.equal(stationRequests.active.length,0);
+ assert.equal(stationRequests.previous.length,1);
+ const secondChargerRequests=stationRequestsFor(hosts[1]);
+ assert.equal(secondChargerRequests.active.length,1,'active sessions are counted against their charger');
+ assert.equal(secondChargerRequests.previous.length,0,'active sessions are not mislabeled as previous requests');
+ openAdminStationDetails(hosts[0]);
+ assert.equal($('admin-station-detail').hidden,false);
+ assert.equal($('admin-station-detail-name').textContent,'East Hub');
+ assert.equal($('admin-station-pending-count').textContent,'1');
+ assert.equal($('admin-station-active-count').textContent,'0');
+ assert.equal($('admin-station-previous-count').textContent,'1');
+ renderAdminStationDetails(hosts[1]);
+ assert.equal($('admin-station-active-count').textContent,'1');
+ showAdminStationList();
+ assert.equal($('admin-station-detail').hidden,true);
+ hosts=[{id:'east',chargerId:'charger-east-1',owner:'owner-a',name:'East Hub',location:'East district',address:'East district',connector:'CCS2',enabled:true}];
+ received=[{id:'pending-charger-1',station:'east',state:'pending',minutes:30,created:'2026-01-03T10:00:00Z'}];
+ user={uid:'outsider',roles:['driver']};$('incoming').children=[];setAdminRequestFilter('pending');
+ assert.match($('incoming').children[0].innerHTML,/charger-east-1 · CCS2 · East district/,'pending request cards identify the charger, connector, and location');
+ setAppAppearance('light');
+ assert.equal(storedValues.get('scarfaceTheme'),'light');
+ assert.equal(bodyClasses.has('light-theme'),true);
+ setAppAppearance('dark');
+ assert.equal(bodyClasses.has('light-theme'),false);
+ user={uid:'admin',roles:['admin']};
+ currentAdminPage='dashboard';adminPageHistory=[];demoMode=true;
+ goBackAdminPage();
+ assert.equal(testState.reloadCount,1,'back from the dashboard root returns to login');
+ demoMode=false;
+})()`,context).then(()=>console.log('Frontend fixtures and admin navigation tests passed.')).catch(e=>{console.error(e);process.exitCode=1})

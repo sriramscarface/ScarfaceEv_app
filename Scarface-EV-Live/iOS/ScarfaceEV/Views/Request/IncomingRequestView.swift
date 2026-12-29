@@ -24,7 +24,7 @@ struct IncomingRequestView: View {
                     Circle()
                         .fill(
                             LinearGradient(
-                                colors: [Color.green.opacity(0.3), Color.green.opacity(0.1)],
+                                colors: [Constants.Colors.primary.opacity(0.3), Constants.Colors.primary.opacity(0.1)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
@@ -34,7 +34,7 @@ struct IncomingRequestView: View {
                             Group {
                                 if isLoadingDriver {
                                     ProgressView()
-                                        .tint(.green)
+                                        .tint(Constants.Colors.primary)
                                 } else if let imageURL = driver?.profileImageURL, !imageURL.isEmpty {
                                     // TODO: Load image from URL
                                     AsyncImage(url: URL(string: imageURL)) { image in
@@ -44,12 +44,12 @@ struct IncomingRequestView: View {
                                     } placeholder: {
                                         Text(driver?.name.prefix(1).uppercased() ?? "D")
                                             .font(.title.bold())
-                                            .foregroundColor(.green)
+                                            .foregroundColor(Constants.Colors.primary)
                                     }
                                 } else {
                                     Text(driver?.name.prefix(1).uppercased() ?? "D")
                                         .font(.title.bold())
-                                        .foregroundColor(.green)
+                                        .foregroundColor(Constants.Colors.primary)
                                 }
                             }
                         )
@@ -65,7 +65,7 @@ struct IncomingRequestView: View {
                                     .foregroundColor(.white)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 4)
-                                    .background(Color.green)
+                                    .background(Constants.Colors.primary)
                                     .cornerRadius(12)
                                     .offset(y: 35)
                                 }
@@ -100,7 +100,7 @@ struct IncomingRequestView: View {
                                 .font(.title3)
                                 .foregroundColor(.white)
                                 .frame(width: 40, height: 40)
-                                .background(booking.scheduledStartTime != nil ? Color.orange : Color.green)
+                                .background(booking.scheduledStartTime != nil ? Constants.Colors.warning : Constants.Colors.primary)
                                 .cornerRadius(10)
 
                             VStack(alignment: .leading, spacing: 4) {
@@ -166,14 +166,14 @@ struct IncomingRequestView: View {
                                 HStack(spacing: 4) {
                                     Text("+\(credits)")
                                         .font(.title3.bold())
-                                        .foregroundColor(.green)
+                                        .foregroundColor(Constants.Colors.primary)
                                     Image(systemName: "leaf.fill")
-                                        .foregroundColor(.green)
+                                        .foregroundColor(Constants.Colors.primary)
                                 }
                             } else {
                                 Text("+$\(String(format: "%.2f", booking.amountPaid ?? 0))")
                                     .font(.title3.bold())
-                                    .foregroundColor(.green)
+                                    .foregroundColor(Constants.Colors.primary)
                             }
                         }
                     }
@@ -208,7 +208,7 @@ struct IncomingRequestView: View {
             }
         }
         .padding()
-        .background(Color(.systemGroupedBackground))
+        .background(Constants.Colors.background)
     }
 
     // MARK: - Helper Methods
@@ -252,7 +252,7 @@ struct DetailCard<Content: View>: View {
     var body: some View {
         content
             .padding()
-            .background(Color.white)
+            .background(Constants.Colors.cardBackground)
             .cornerRadius(12)
             .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 2)
     }

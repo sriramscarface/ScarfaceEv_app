@@ -19,7 +19,7 @@ struct SignUpView: View {
             // Logo
             Image(systemName: "bolt.fill")
                 .font(.system(size: 60))
-                .foregroundColor(.green)
+                .foregroundColor(Constants.Colors.primary)
             
             Text("Scarface EV")
                 .font(.system(size: 32, weight: .bold))
@@ -59,7 +59,7 @@ struct SignUpView: View {
                 if let error = errorMessage {
                     Text(error)
                         .font(.caption)
-                        .foregroundColor(.red)
+                        .foregroundColor(Constants.Colors.error)
                 }
                 
                 PrimaryButton(
@@ -85,7 +85,7 @@ struct SignUpView: View {
                     code = ""
                     errorMessage = nil
                 }
-                .foregroundColor(.blue)
+                .foregroundColor(Constants.Colors.primary)
             }
             .font(.subheadline)
         }

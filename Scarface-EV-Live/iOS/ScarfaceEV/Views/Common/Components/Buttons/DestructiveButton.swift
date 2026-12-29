@@ -10,11 +10,11 @@ struct DestructiveButton: View {
                 .font(.system(size: 17, weight: .semibold))
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .foregroundColor(.red)
-                .background(Color.white)
+                .foregroundColor(Constants.Colors.error)
+                .background(Constants.Colors.cardBackground)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.red, lineWidth: 1)
+                        .stroke(Constants.Colors.error, lineWidth: 1)
                 )
         }
     }

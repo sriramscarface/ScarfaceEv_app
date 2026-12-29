@@ -12,9 +12,9 @@ struct PrivacySettingsView: View {
                     HStack {
                         Image(systemName: "location.fill")
                             .font(.title2)
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                             .frame(width: 40, height: 40)
-                            .background(Color.green.opacity(0.1))
+                            .background(Constants.Colors.primary.opacity(0.1))
                             .clipShape(Circle())
 
                         VStack(alignment: .leading, spacing: 4) {
@@ -35,7 +35,7 @@ struct PrivacySettingsView: View {
                     if locationService.authorizationStatus == .denied || locationService.authorizationStatus == .restricted {
                         Text("To enable location services, please go to Settings > Scarface EV > Location")
                             .font(.caption)
-                            .foregroundColor(.orange)
+                            .foregroundColor(Constants.Colors.warning)
                             .padding(.top, 8)
                     }
                 }
@@ -147,7 +147,7 @@ struct InfoRow: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.title3)
-                .foregroundColor(.green)
+                .foregroundColor(Constants.Colors.primary)
                 .frame(width: 32)
 
             VStack(alignment: .leading, spacing: 4) {

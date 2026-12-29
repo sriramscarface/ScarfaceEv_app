@@ -9,7 +9,7 @@ struct RequestsListView: View {
     var body: some View {
         NavigationView {
             ZStack {
-                Color(.systemGroupedBackground)
+                Constants.Colors.background
                     .ignoresSafeArea()
 
                 if viewModel.isLoading {
@@ -39,7 +39,7 @@ struct RequestsListView: View {
                     Button("Done") {
                         dismiss()
                     }
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
                     .fontWeight(.semibold)
                 }
             }
@@ -61,7 +61,7 @@ struct RequestsListView: View {
                 Circle()
                     .fill(
                         LinearGradient(
-                            colors: [Color.green.opacity(0.2), Color.green.opacity(0.05)],
+                            colors: [Constants.Colors.primary.opacity(0.2), Constants.Colors.primary.opacity(0.05)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -70,7 +70,7 @@ struct RequestsListView: View {
 
                 Image(systemName: "bell.slash.fill")
                     .font(.system(size: 50))
-                    .foregroundColor(.green.opacity(0.6))
+                    .foregroundColor(Constants.Colors.primary.opacity(0.6))
             }
 
             VStack(spacing: 12) {
@@ -104,17 +104,17 @@ struct RequestCard: View {
                 HStack(spacing: 12) {
                     // Driver avatar
                     Circle()
-                        .fill(Color.green.opacity(0.2))
+                        .fill(Constants.Colors.primary.opacity(0.2))
                         .frame(width: 50, height: 50)
                         .overlay(
                             Group {
                                 if isLoadingDriver {
                                     ProgressView()
-                                        .tint(.green)
+                                        .tint(Constants.Colors.primary)
                                 } else {
                                     Text(driver?.name.prefix(1).uppercased() ?? "D")
                                         .font(.title3.bold())
-                                        .foregroundColor(.green)
+                                        .foregroundColor(Constants.Colors.primary)
                                 }
                             }
                         )
@@ -128,7 +128,7 @@ struct RequestCard: View {
                         HStack(spacing: 4) {
                             Image(systemName: "clock.fill")
                                 .font(.caption2)
-                                .foregroundColor(.orange)
+                                .foregroundColor(Constants.Colors.warning)
                             Text(booking.requestedAt.dateValue(), style: .relative)
                                 .font(.caption)
                                 .foregroundColor(.secondary)
@@ -151,7 +151,7 @@ struct RequestCard: View {
                     HStack(spacing: 6) {
                         Image(systemName: "calendar.badge.clock")
                             .font(.caption)
-                            .foregroundColor(.orange)
+                            .foregroundColor(Constants.Colors.warning)
                         Text(startTime.dateValue(), style: .date)
                             .font(.caption.weight(.medium))
                         Text("at")
@@ -165,7 +165,7 @@ struct RequestCard: View {
                     HStack(spacing: 6) {
                         Image(systemName: "bolt.fill")
                             .font(.caption)
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                         Text("Wants to charge now")
                             .font(.caption.weight(.medium))
                             .foregroundColor(.primary)
@@ -178,7 +178,7 @@ struct RequestCard: View {
                     HStack(spacing: 4) {
                         Image(systemName: "clock")
                             .font(.caption)
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                         Text(formatDuration(booking.estimatedDuration))
                             .font(.caption.weight(.medium))
                     }
@@ -187,7 +187,7 @@ struct RequestCard: View {
                     HStack(spacing: 4) {
                         Image(systemName: "leaf.fill")
                             .font(.caption)
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                         Text("+\(booking.creditsUsed ?? 0) credits")
                             .font(.caption.weight(.medium))
                     }
@@ -197,16 +197,16 @@ struct RequestCard: View {
                     // Pending badge
                     Text("PENDING")
                         .font(.caption.weight(.bold))
-                        .foregroundColor(.orange)
+                        .foregroundColor(Constants.Colors.warning)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Color.orange.opacity(0.15))
+                        .background(Constants.Colors.warning.opacity(0.15))
                         .cornerRadius(6)
                 }
                 .foregroundColor(.secondary)
             }
             .padding()
-            .background(Color.white)
+            .background(Constants.Colors.cardBackground)
             .cornerRadius(12)
             .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 2)
         }

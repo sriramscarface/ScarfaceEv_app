@@ -10,11 +10,11 @@ struct SecondaryButton: View {
                 .font(.system(size: 17, weight: .semibold))
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .foregroundColor(.green)
-                .background(Color.white)
+                .foregroundColor(Constants.Colors.primary)
+                .background(Constants.Colors.cardBackground)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
-                        .stroke(Color.green, lineWidth: 2)
+                        .stroke(Constants.Colors.primary, lineWidth: 2)
                 )
         }
     }

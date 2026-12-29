@@ -42,16 +42,16 @@ struct DriverMapView: View {
                         ZStack(alignment: .topTrailing) {
                             Image(systemName: viewModel.hasActiveFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                                 .font(.title2)
-                                .foregroundColor(viewModel.hasActiveFilters ? .green : .primary)
+                                .foregroundColor(viewModel.hasActiveFilters ? Constants.Colors.primary : .primary)
                                 .padding(12)
-                                .background(Color.white)
+                                .background(Constants.Colors.cardBackground)
                                 .clipShape(Circle())
                                 .shadow(radius: 2)
 
                             // Active filter indicator
                             if viewModel.hasActiveFilters {
                                 Circle()
-                                    .fill(Color.green)
+                                    .fill(Constants.Colors.primary)
                                     .frame(width: 10, height: 10)
                                     .offset(x: -2, y: 2)
                             }
@@ -75,13 +75,13 @@ struct DriverMapView: View {
                             .padding(16)
                             .background(
                                 LinearGradient(
-                                    colors: [Color.green, Color.green.opacity(0.8)],
+                                    colors: [Constants.Colors.primary, Constants.Colors.primary.opacity(0.8)],
                                     startPoint: .topLeading,
                                     endPoint: .bottomTrailing
                                 )
                             )
                             .clipShape(Circle())
-                            .shadow(color: .green.opacity(0.3), radius: 6, x: 0, y: 3)
+                            .shadow(color: Constants.Colors.primary.opacity(0.3), radius: 6, x: 0, y: 3)
                     }
                     .padding()
                     .padding(.bottom, 16)

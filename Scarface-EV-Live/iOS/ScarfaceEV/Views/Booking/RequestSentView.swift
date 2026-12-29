@@ -31,7 +31,7 @@ struct RequestSentView: View {
             // Actions - Changes based on status
             actionButtons
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Constants.Colors.background)
         .onChange(of: viewModel.currentBooking) { _, newBooking in
             // Trigger load when currentBooking is set by RequestSentSheet.task
             if newBooking != nil && hostData == nil && isLoadingHostData {
@@ -115,11 +115,11 @@ struct RequestSentView: View {
     private var statusColor: Color {
         switch viewModel.bookingStatus {
         case .pending:
-            return .orange
+            return Constants.Colors.warning
         case .accepted:
-            return .green
+            return Constants.Colors.success
         case .declined:
-            return .red
+            return Constants.Colors.error
         default:
             return .gray
         }
@@ -190,7 +190,7 @@ struct RequestSentView: View {
             )
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(12)
         .padding(.horizontal)
     }
@@ -200,31 +200,31 @@ struct RequestSentView: View {
             // Host avatar with profile image
             if isLoadingHostData {
                 Circle()
-                    .fill(Color.green.opacity(0.2))
+                    .fill(Constants.Colors.primary.opacity(0.2))
                     .frame(width: 50, height: 50)
-                    .overlay(ProgressView().tint(.green))
+                    .overlay(ProgressView().tint(Constants.Colors.primary))
             } else if let imageURL = hostData?.profileImageURL, !imageURL.isEmpty {
                 AsyncImage(url: URL(string: imageURL)) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
                     Circle()
-                        .fill(Color.green.opacity(0.2))
+                        .fill(Constants.Colors.primary.opacity(0.2))
                         .overlay(
                             Text(hostData?.name.prefix(1).uppercased() ?? "H")
                                 .font(.title2.bold())
-                                .foregroundColor(.green)
+                                .foregroundColor(Constants.Colors.primary)
                         )
                 }
                 .frame(width: 50, height: 50)
                 .clipShape(Circle())
             } else {
                 Circle()
-                    .fill(Color.green.opacity(0.2))
+                    .fill(Constants.Colors.primary.opacity(0.2))
                     .frame(width: 50, height: 50)
                     .overlay(
                         Text(hostData?.name.prefix(1).uppercased() ?? "H")
                             .font(.title2.bold())
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                     )
             }
 
@@ -251,14 +251,14 @@ struct RequestSentView: View {
                 HStack(spacing: 4) {
                     Text("\(credits)")
                         .font(.title3.bold())
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
                     Image(systemName: "leaf.fill")
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
                 }
             }
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(12)
         .padding(.horizontal)
     }
@@ -305,7 +305,7 @@ struct TimelineStep: View {
             // Timeline indicator
             VStack(spacing: 0) {
                 Circle()
-                    .fill(isCompleted ? Color.green : (isActive ? Color.orange : Color.gray.opacity(0.3)))
+                    .fill(isCompleted ? Constants.Colors.primary : (isActive ? Constants.Colors.warning : Color.gray.opacity(0.3)))
                     .frame(width: 20, height: 20)
                     .overlay(
                         Group {

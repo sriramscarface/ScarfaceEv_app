@@ -12,7 +12,7 @@ struct AboutView: View {
                             Circle()
                                 .fill(
                                     LinearGradient(
-                                        colors: [Color.green.opacity(0.3), Color.green.opacity(0.1)],
+                                        colors: [Constants.Colors.primary.opacity(0.3), Constants.Colors.primary.opacity(0.1)],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     )
@@ -21,7 +21,7 @@ struct AboutView: View {
 
                             Image(systemName: "leaf.fill")
                                 .font(.system(size: 60))
-                                .foregroundColor(.green)
+                                .foregroundColor(Constants.Colors.primary)
                         }
                         .padding(.top, 20)
 
@@ -57,7 +57,7 @@ struct AboutView: View {
                             .lineSpacing(4)
                     }
                     .padding()
-                    .background(Color.white)
+                    .background(Constants.Colors.cardBackground)
                     .cornerRadius(16)
 
                     // How It Works
@@ -85,7 +85,7 @@ struct AboutView: View {
                         )
                     }
                     .padding()
-                    .background(Color.white)
+                    .background(Constants.Colors.cardBackground)
                     .cornerRadius(16)
 
                     // Benefits
@@ -119,7 +119,7 @@ struct AboutView: View {
                         )
                     }
                     .padding()
-                    .background(Color.white)
+                    .background(Constants.Colors.cardBackground)
                     .cornerRadius(16)
 
                     // Footer
@@ -136,7 +136,7 @@ struct AboutView: View {
                 }
                 .padding()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Constants.Colors.background)
         .navigationTitle("About Scarface EV")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -155,7 +155,7 @@ struct HowItWorksStep: View {
                 Circle()
                     .fill(
                         LinearGradient(
-                            colors: [Color.green, Color.green.opacity(0.7)],
+                            colors: [Constants.Colors.primary, Constants.Colors.primary.opacity(0.7)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )

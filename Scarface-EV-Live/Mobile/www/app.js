@@ -5,6 +5,7 @@ const hostEmails=new Set(['sriram@scarfaceev.com','hasith@scarfaceev.com','vinay
 let centre=cities.Hyderabad, directory=[],hosts=[],requests=[],received=[],markers,map,locationMarker,currentLocation,controller;
 let locationWatchId=null,hasLocationFix=false,hostSnapshotLoaded=false,hostIds=new Set(),mapInitialized=false;
 let manualSearchCentre=false;
+let adminPageHistory=[],currentAdminPage='dashboard',selectedAdminStationId=null,adminRequestFilter='all';
 let user,page='explore',pollTimer,otpRequested=false;
 let demoMode=false;
 let bookingFilter='all';
@@ -17,11 +18,28 @@ let savedSettings=JSON.parse(window.localStorage.getItem(settingsStorageKey)||'{
 const sessionKey='scarfaceApiSession';
 let sessionToken=window.localStorage.getItem(sessionKey);
 const apiBase=(window.SCARFACE_API_URL||window.localStorage.getItem('scarfaceApiBaseURL')||'').replace(/\/$/,'');
+document.body?.classList?.toggle?.('light-theme',window.localStorage.getItem('scarfaceTheme')==='light');
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function dateValue(value){
  if(value?.toDate)return value.toDate();
+ if(Number.isFinite(value?.seconds))return new Date(value.seconds*1000);
+ if(Number.isFinite(value?._seconds))return new Date(value._seconds*1000);
  const date=new Date(value);
  return Number.isNaN(date.getTime())?new Date():date;
+}
+function displayDateTime(value){
+ if(!value)return 'Not specified';
+ if(value?.toDate)return value.toDate().toLocaleString();
+ if(Number.isFinite(value?.seconds))return new Date(value.seconds*1000).toLocaleString();
+ if(Number.isFinite(value?._seconds))return new Date(value._seconds*1000).toLocaleString();
+ const date=new Date(value);
+ return Number.isNaN(date.getTime())?String(value):date.toLocaleString();
+}
+function requestReference(id){
+ return String(id||'').replaceAll('-','').slice(-8)||'—';
+}
+function localDateTimeValue(value){
+ return new Date(value.getTime()-value.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
 async function apiRequest(path,options={}){
  const headers={...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})};
@@ -35,34 +53,52 @@ async function apiRequest(path,options={}){
 function localPreviewAvailable(){return ['localhost','127.0.0.1'].includes(window.location.hostname)}
 function isHostEmail(email){return hostEmails.has(String(email||'').trim().toLowerCase())}
 function isHostUser(u=user){return demoMode?isHostEmail(u?.email):Boolean(u?.roles?.includes('host')||u?.roles?.includes('admin'))}
+function isAdminUser(u=user){return demoMode?isHostEmail(u?.email):Boolean(u?.roles?.includes('admin'))}
 function setProfileButton(){
  const label=isHostUser()?'Admin':user?.displayName||user?.email||'Account';
  if($('account')){
   $('account').setAttribute?.('aria-label',label);
   const initial=(label.trim().charAt(0)||'?').toUpperCase();
-  $('account').innerHTML=`<span>${esc(initial)}</span>${isHostUser()?'<b>Admin</b><i>›</i>':''}`;
+  const photo=user?.profileImageURL&&!demoMode?`${apiBase}${user.profileImageURL}`:'';
+  const avatar=photo?`<img class="profile-button-avatar" src="${esc(photo)}" alt="">`:`<span>${esc(initial)}</span>`;
+  const adminMode=isAdminUser()||document.body?.classList?.contains?.('admin-mode');
+  $('account').innerHTML=adminMode?`${avatar}<b>${esc(label)}</b><i>›</i>`:avatar;
  }
 }
 function showRoleDashboard(u){
- const admin=isHostUser(u);
+ const admin=isAdminUser(u);
  const customerNav=document.querySelector('[data-page="customer"]');
  const hostNav=document.querySelector('[data-page="host"]');
  if(customerNav)customerNav.hidden=admin;
  if(hostNav)hostNav.hidden=!admin;
- if($('register'))$('register').hidden=!admin||demoMode;
- if($('add'))$('add').hidden=!admin||demoMode;
+ if($('register'))$('register').hidden=!isHostUser(u)||demoMode;
+ if($('add'))$('add').hidden=!isHostUser(u)||demoMode;
  if($('menu-toggle'))$('menu-toggle').hidden=false;
  if($('admin-sidebar'))$('admin-sidebar').hidden=false;
+ if($('admin-back-button'))$('admin-back-button').hidden=!admin;
  if($('admin-menu'))$('admin-menu').hidden=!admin;
  if($('customer-menu'))$('customer-menu').hidden=admin;
  document.body?.classList?.toggle?.('admin-mode',admin);
  document.body?.classList?.toggle?.('customer-mode',!admin);
  document.body?.classList?.add?.('dashboard-mode');
  closeAdminMenu();
+ navigate(isHostUser(u)?'host':'customer');
  if(admin){
+  adminPageHistory=[];
+  currentAdminPage='dashboard';
+  selectedAdminStationId=null;
+  adminRequestFilter='all';
+  syncAdminRequestFilters();
+  showAdminPage('dashboard',{remember:false});
+ }
+ else if(isHostUser(u)){
+  document.querySelectorAll('.admin-page').forEach(section=>{section.hidden=true});
+  $('service-requests-section').hidden=false;
+ }
+  else{
   document.querySelectorAll('[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage==='dashboard'));
- }else document.querySelectorAll('[data-customer-page]').forEach(item=>item.classList.toggle('on',item.dataset.customerPage==='dashboard'));
- navigate(admin?'host':'customer');
+   document.querySelectorAll('[data-customer-page]').forEach(item=>item.classList.toggle('on',item.dataset.customerPage==='dashboard'));
+  }
 }
 const report=e=>{
  const target=dialog.open?$('error'):(!$('auth-screen').hidden?$('auth-error'):$('notice'));
@@ -91,18 +127,54 @@ $('menu-toggle').onclick=()=>$('admin-sidebar').classList.contains('open')?close
 $('menu-overlay').onclick=closeAdminMenu;
 document.querySelectorAll('[data-admin-page]').forEach(button=>{
  button.onclick=()=>{
-  document.querySelectorAll('[data-admin-page]').forEach(item=>item.classList.toggle('on',item===button));
   const pageName=button.dataset.adminPage;
+  document.querySelectorAll('.side-link[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
   closeAdminMenu();
-  if(pageName==='dashboard')navigate('host');
-  else if(pageName==='requests'){navigate('host');$('service-requests-section')?.scrollIntoView({behavior:'smooth'})}
-  else if(pageName==='stations'){navigate('host');$('charger-details-section')?.scrollIntoView({behavior:'smooth'})}
+  if(['dashboard','requests','stations','accounts','settings','profile'].includes(pageName)){
+   if(!isAdminUser()){report(Error('Admin access is required.'));return}
+   navigate('host');
+   showAdminPage(pageName);
+   if(pageName==='requests')setAdminRequestFilter(button.dataset.requestFilter||'all');
+  }
   else if(pageName==='technicians')modal('Technicians','<p><strong>Technician Details</strong></p><div class="technician-table"><p><b>TECH-001</b><span>Rahul Varma</span></p><p><b>TECH-002</b><span>Kiran Kumar</span></p><p><b>TECH-003</b><span>Arjun Mehta</span></p><p><b>TECH-004</b><span>Sriram</span></p><p><b>TECH-005</b><span>Hasith</span></p></div>');
-  else if(pageName==='accounts')modal('Admin Accounts','<p>Demo admin accounts</p><ul><li>sriram@scarfaceev.com</li><li>hasith@scarfaceev.com</li><li>vinaykumarpatel1126@gmail.com</li></ul>');
-  else if(pageName==='profile')account();
-  else if(pageName==='settings')modal('Settings','<p>Application settings will be available here.</p>');
  };
 });
+document.querySelectorAll('[data-setting-action]').forEach(button=>{
+ button.onclick=()=>openAdminSetting(button.dataset.settingAction);
+});
+document.querySelectorAll('#admin-request-filters [data-request-filter]').forEach(button=>{
+ button.onclick=()=>setAdminRequestFilter(button.dataset.requestFilter);
+});
+function setAdminRequestFilter(filter){
+ if(!['all','pending','active'].includes(filter))return;
+ adminRequestFilter=filter;
+ syncAdminRequestFilters();
+ panels();
+}
+function syncAdminRequestFilters(){
+ document.querySelectorAll('#admin-request-filters [data-request-filter]').forEach(button=>button.classList.toggle('on',button.dataset.requestFilter===adminRequestFilter));
+ $('request-page-title').textContent=adminRequestFilter==='pending'?'Pending requests':adminRequestFilter==='active'?'Active sessions':'Customer Service Requests';
+}
+function showAdminPage(pageName,options={}){
+ const sections={
+  dashboard:'admin-dashboard-section',
+  requests:'service-requests-section',
+  stations:'admin-stations-section',
+  accounts:'admin-accounts-section',
+  settings:'admin-settings-section',
+  profile:'admin-profile-section'
+ };
+ if(!sections[pageName])return;
+ if(options.remember!==false&&currentAdminPage!==pageName)adminPageHistory.push(currentAdminPage);
+ currentAdminPage=pageName;
+ for(const [name,id] of Object.entries(sections))$(id).hidden=name!==pageName;
+ document.querySelectorAll('.side-link[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
+ if(pageName==='stations'){showAdminStationList();renderAdminStations()}
+ if(pageName==='accounts')loadAdminAccounts().catch(report);
+ if(pageName==='profile')renderAdminProfile();
+ if(pageName==='settings')renderAdminSettings();
+ $('admin-back-button').hidden=false;
+}
 document.querySelectorAll('[data-customer-page]').forEach(button=>{
  button.onclick=()=>{
   const pageName=button.dataset.customerPage;
@@ -118,12 +190,29 @@ document.querySelectorAll('[data-customer-page]').forEach(button=>{
   else if(pageName==='settings')openSettings();
  };
 });
-$('admin-logout').onclick=()=>{
+function logoutAdmin(){
  closeAdminMenu();
- if(demoMode){location.reload();return}
+ if(demoMode){window.location.reload();return}
  window.localStorage.removeItem(sessionKey);sessionToken=null;
- apiRequest('/api/auth/logout',{method:'POST'}).catch(report).finally(()=>location.reload());
-};
+ apiRequest('/api/auth/logout',{method:'POST'}).catch(report).finally(()=>window.location.reload());
+}
+function goBackAdminPage(){
+ if(selectedAdminStationId){showAdminStationList();return}
+ const previousPage=adminPageHistory.pop();
+ if(previousPage){showAdminPage(previousPage,{remember:false});return}
+ if(currentAdminPage==='dashboard'){logoutAdmin();return}
+ showAdminPage('dashboard',{remember:false});
+}
+function showAdminStationList(){
+ selectedAdminStationId=null;
+ $('admin-station-search').hidden=false;
+ $('admin-station-list').hidden=false;
+ $('admin-station-detail').hidden=true;
+ $('admin-back-button').hidden=false;
+}
+$('admin-back-button').onclick=goBackAdminPage;
+$('admin-station-detail-back').onclick=showAdminStationList;
+$('admin-logout').onclick=logoutAdmin;
 function navigate(p){
  if(!user){account();return}
  if(p==='host'&&!isHostUser())p='customer';
@@ -149,6 +238,28 @@ function navigate(p){
  window.scrollTo(0,0);
 }
 document.querySelectorAll('.role-nav button').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
+document.querySelectorAll('[data-booking-filter]').forEach(button=>{
+ button.onclick=()=>setBookingFilter(button.dataset.bookingFilter);
+});
+function setBookingFilter(filter){
+ if(!['all','upcoming','active','completed','cancelled','pending'].includes(filter))return;
+ bookingFilter=filter;
+ document.querySelectorAll('[data-booking-filter]').forEach(button=>button.classList.toggle('on',button.dataset.bookingFilter===filter));
+ panels();
+}
+function bookingsForFilter(items,filter=bookingFilter){
+ return items.filter(item=>{
+  const state=requestState(item);
+  if(filter==='upcoming')return ['pending','accepted'].includes(state);
+  if(filter==='active')return state==='active';
+  if(filter==='completed')return state==='completed';
+  if(filter==='cancelled')return ['cancelled','declined'].includes(state);
+  if(filter==='pending')return state==='pending';
+  return true;
+ });
+}
+$('customer-explore').onclick=()=>navigate('explore');
+$('customer-bookings').onclick=()=>navigate('trips');
 function km(c){
  const r=Math.PI/180,[a,b]=centre;
  const h=Math.sin((a-c.lat)*r/2)**2+Math.cos(a*r)*Math.cos(c.lat*r)*Math.sin((b-c.lon)*r/2)**2;
@@ -166,6 +277,18 @@ function decode(elements){
 }
 function openForBooking(c){return Boolean(c.id&&c.enabled&&!c.lock&&c.owner!==user?.uid)}
 function stationStatus(c){return !c.id?'Directory only':!c.enabled?'Paused':c.lock?'Reserved':c.owner===user?.uid?'Your charger':'Bookable'}
+function statusClass(status){
+ switch(String(status||'').toLowerCase()){
+  case 'available':case 'bookable':case 'your charger':case 'completed':case 'verified':return 'status-available';
+  case 'pending':case 'active':case 'in use':case 'invited':return 'status-in-use';
+  case 'paused':case 'out of order':case 'declined':case 'cancelled':return 'status-out-of-order';
+  case 'reserved':case 'accepted':return 'status-reserved';
+  case 'directory only':return 'status-directory';
+  default:return '';
+ }
+}
+function chargerTypeClass(connector){return /ultra[- ]?fast|dc\s+fast/i.test(String(connector||''))?'status-ultra-fast':''}
+function stationStatusClass(c){return statusClass(stationStatus(c))}
 function showStations(){
  markers?.clearLayers();
  const term=$('filter').value.toLowerCase().trim();
@@ -183,11 +306,14 @@ function showStations(){
  $('count').textContent=list.length+' nearby';$('stations').replaceChildren();
  for(const c of list){
   const btn=document.createElement('button');btn.className='station';
-  btn.innerHTML=`<div class="row"><span class="pill ${c.id?'':'directory'}">${stationStatus(c)}</span><small>${km(c).toFixed(1)} km</small></div><b>${esc(c.name)}</b><small>${esc(c.connector)}<br>${esc(c.address)}</small>`;
+  btn.innerHTML=`<div class="row"><span class="pill ${stationStatusClass(c)}">${stationStatus(c)}</span><small>${km(c).toFixed(1)} km</small></div><b>${esc(c.name)}</b><small><span class="station-connector ${chargerTypeClass(c.connector)}">${esc(c.connector)}</span><br>${esc(c.address)}</small>`;
   btn.onclick=()=>details(c);$('stations').append(btn);
  }
+ const markerColors={'status-available':'#22C55E','status-in-use':'#F59E0B','status-out-of-order':'#EF4444','status-reserved':'#3B82F6','status-directory':'#38BDF8'};
  for(const c of [...hosts,...directory.filter(x=>km(x)<=radius)]){
-  if(markers)L.circleMarker([c.lat,c.lon],{radius:9,color:'white',weight:2,fillColor:c.id?(openForBooking(c)?'#008357':'#86552c'):'#344b75',fillOpacity:1,bubblingMouseEvents:false}).addTo(markers).bindTooltip(esc(c.name)).on('click',()=>details(c));
+  const markerClass=stationStatusClass(c);
+  const markerBorder=chargerTypeClass(c.connector)?'#885CF6':'#FFFFFF';
+  if(markers)L.circleMarker([c.lat,c.lon],{radius:9,color:markerBorder,weight:2,fillColor:markerColors[markerClass]||'#38BDF8',fillOpacity:1,bubblingMouseEvents:false}).addTo(markers).bindTooltip(esc(c.name)).on('click',()=>details(c));
  }
 }
 function fitAllStations(){
@@ -209,7 +335,7 @@ function updateCurrentLocation(coords,follow=true){
  $('position').textContent=`Your location · ${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)} · ±${Math.round(coords.accuracy)} m`;
  if(map){
   locationMarker?.remove();
-  locationMarker=L.circleMarker(currentLocation,{radius:9,color:'white',weight:3,fillColor:'#1573f0',fillOpacity:1,interactive:false}).addTo(map).bindTooltip('Your location');
+  locationMarker=L.circleMarker(currentLocation,{radius:9,color:'white',weight:3,fillColor:'#2563EB',fillOpacity:1,interactive:false}).addTo(map).bindTooltip('Your location');
  }
  if(follow&&!manualSearchCentre){
   centre=currentLocation;
@@ -297,6 +423,7 @@ function moveSearchCentre(lat,lon,label,search=true,fit=true){
 function setupMap(){
  if(mapInitialized)return;
  mapInitialized=true;
+ applyAdminPreferences();
  if(window.L){
   map=L.map('map').setView(centre,12);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'}).addTo(map);
@@ -315,35 +442,22 @@ function setupMap(){
  $('search-position').textContent='Search centre · Hyderabad default · 17.38500, 78.48670';
 }
 function details(c){
+ const earliestSlot=new Date(Date.now()+60000);
+ earliestSlot.setSeconds(0,0);
+ const suggestedSlot=new Date(Date.now()+5*60000);
+ suggestedSlot.setSeconds(0,0);
  const directions=currentLocation
   ?`<a class="link" target="_blank" rel="noopener" href="${esc(directionsUrl(currentLocation,c))}">Directions from your current location ↗</a><p>Google Maps opens with your latest GPS position as the start and this charger’s saved map pin as the destination.</p>`
   :'<p>Waiting for your current location. Allow location access, then reopen this charger to get directions.</p>';
- const vehicleOptions=vehicles.length?vehicles.map((v,i)=>`<option value="${i}">${esc(v.brand)} ${esc(v.model)} · ${esc(v.registration)}</option>`).join(''):'<option value="">No registered vehicle</option>';
- let bookingContent='';
- if(!c.id){
-  bookingContent='<p>This is a public directory listing. Verify compatibility, access and operating hours before travelling.</p>';
- }else if(openForBooking(c)){
-  bookingContent=`<form id="booking-form">
- <label>Select vehicle<select id="booking-vehicle">${vehicleOptions}</select></label>
- <label>Connector type<select id="booking-connector"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option></select></label>
- <label>Charging type<select id="booking-charge-type"><option>DC fast charging</option><option>AC charging</option></select></label>
- <label>Available capacity<input id="booking-capacity" value="${esc(c.connector?.match(/\d+\s*kW/i)?.[0]||'50 kW')}" readonly></label>
- <label>Booking date<input id="booking-date" type="date" required></label>
- <label>Time slot<select id="booking-time"><option>09:00 - 10:00</option><option>10:00 - 11:00</option><option>14:00 - 15:00</option><option>18:00 - 19:00</option></select></label>
- <label>Charging duration<select id="duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option></select></label>
- <label>Payment method<select id="booking-payment"><option>Wallet</option><option>UPI</option><option>Card</option></select></label>
- <p><b>Estimated cost:</b> <span id="booking-estimate">₹500</span></p>
- <button id="request" class="primary" type="button">Confirm booking</button></form>`;
- }
- modal(c.name,`<span class="pill">${stationStatus(c)}</span><p>${esc(c.address||'Address unavailable')}<br>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)} · ${km(c).toFixed(1)} km away</p><b>${esc(c.connector||'Connector details pending')}</b><p>${esc(c.info||'Operating hours: 24/7 · Availability updates when connected')}</p>${directions}${bookingContent}`);
- const dateInput=$('booking-date');
- if(dateInput){dateInput.min=new Date().toISOString().slice(0,10);dateInput.value=dateInput.min}
- const durationSelect=$('duration');
- if(durationSelect)durationSelect.onchange=()=>{$('booking-estimate').textContent=`₹${(+durationSelect.value/60*500).toFixed(0)}`}
+ modal(c.name,`<span class="pill ${stationStatusClass(c)}">${stationStatus(c)}</span><p>${esc(c.address)}<br>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}</p><b class="${chargerTypeClass(c.connector)}">${esc(c.connector)}</b><p>${esc(c.info)}</p>${directions}
+ ${!c.id?'<p>This is a public directory listing. Verify compatibility, access and operating hours before travelling.</p>':openForBooking(c)?`<label>Requested date and time<input id="scheduled-start" type="datetime-local" min="${localDateTimeValue(earliestSlot)}" value="${localDateTimeValue(suggestedSlot)}" required></label><label>Duration <select id="duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option></select></label><p>Host approval required. No payment is taken.</p><button id="request" class="primary">Request charge</button>`:''}`);
  if($('request'))$('request').onclick=run(async()=>{
+  const scheduledStartTime=new Date($('scheduled-start').value);
+  if(!Number.isFinite(scheduledStartTime.getTime())||scheduledStartTime.getTime()<Date.now())throw Error('Choose a future requested date and time.');
+  const requestedSlot=scheduledStartTime.toISOString();
   if(demoMode){
    const id='demo-request-'+Date.now();
-   const request={id,station:c.id,host:c.owner,driver:user.uid,minutes:+$('duration').value,state:'pending',created:{toDate:()=>new Date()}};
+   const request={id,station:c.id,host:c.owner,driver:user.uid,minutes:+$('duration').value,scheduledStartTime:requestedSlot,state:'pending',created:new Date().toISOString()};
    requests=[request,...requests];
    received=[request,...received];
    dialog.close();
@@ -355,7 +469,7 @@ function details(c){
   const minutes=+$('duration').value;
   $('request').disabled=true;
   try{
-   await apiRequest('/api/bookings',{method:'POST',body:JSON.stringify({station:c.id,minutes})});
+   await apiRequest('/api/bookings',{method:'POST',body:JSON.stringify({station:c.id,minutes,scheduledStartTime:requestedSlot})});
    dialog.close();navigate('trips');
   }finally{if($('request'))$('request').disabled=false}
  });
@@ -408,8 +522,8 @@ function startLocalDashboardPreview(){
   chargerId:'SC-CH-005',address:'Uppal',location:'Uppal',connector:'DC Fast Charger 60 kW CCS 2',
   lat:17.4064,lon:78.5612,enabled:true,lock:''
  }];
- const now={toDate:()=>new Date()};
- requests=[{id:'demo-request-1',station:'demo-station-1',host:'demo-host',driver:'local-demo',minutes:60,state:'pending',created:now}];
+ const now=new Date();
+ requests=[{id:'demo-request-1',station:'demo-station-1',host:'demo-host',driver:'local-demo',minutes:60,scheduledStartTime:new Date(now.getTime()+60*60000).toISOString(),state:'pending',created:now.toISOString()}];
  received=[...requests];
  $('auth-screen').hidden=true;
  document.querySelector('header').hidden=false;
@@ -451,6 +565,11 @@ function updateWelcomeHeading(){
 }
 function account(){
  if(!user){$('auth-screen').hidden=false;return}
+ if(isAdminUser()){
+  navigate('host');
+  showAdminPage('profile');
+  return;
+ }
  if(demoMode){
   modal('Profile',`<p><strong>${esc(user.displayName||user.email)}</strong></p><p>${esc(user.email)}</p><button id="logout">Logout</button>`);
   $('logout').onclick=()=>location.reload();
@@ -463,13 +582,6 @@ function account(){
  };
 }
 $('account').onclick=account;
-document.querySelectorAll('[data-booking-filter]').forEach(button=>{
- button.onclick=()=>{
-  bookingFilter=button.dataset.bookingFilter;
-  document.querySelectorAll('[data-booking-filter]').forEach(item=>item.classList.toggle('on',item===button));
-  panels();
- };
-});
 function openProfile(){
  if(!user)return account();
  const vehicleRows=vehicles.length?vehicles.map((v,i)=>`<div class="vehicle-row"><div><b>${esc(v.brand)} ${esc(v.model)}</b><br><small>${esc(v.registration)} · ${esc(v.battery||'Battery not set')} · ${esc(v.connector||'Connector not set')}</small></div><button type="button" data-remove-vehicle="${i}" aria-label="Remove vehicle">Remove</button></div>`).join(''):'<p>No EVs added yet.</p>';
@@ -560,25 +672,14 @@ function button(parent,label,fn){
  btn.onclick=run(async()=>{btn.disabled=true;try{await fn()}finally{btn.disabled=false}});parent.append(btn);
 }
 function panels(){
- const visibleStations=hosts.filter(c=>c.owner===user?.uid||(demoMode&&isHostUser()&&c.owner==='demo-host'));
- const currentBookings=requests.filter(item=>['pending','accepted','active'].includes(item.state));
- const previousBookings=requests.filter(item=>['declined','cancelled','completed'].includes(item.state));
- for(const [id,items] of [['jobs',currentBookings],['previous-list',previousBookings],['incoming',received],['mine',visibleStations]]){
+ const visibleStations=isAdminUser()?hosts:hosts.filter(c=>c.owner===user?.uid||(demoMode&&isHostUser()&&c.owner==='demo-host'));
+ const requestItems=received.filter(request=>adminRequestFilter==='all'||requestState(request)===adminRequestFilter);
+ const previousBookings=requests.filter(item=>['declined','cancelled','completed'].includes(requestState(item)));
+ for(const [id,items] of [['jobs',requests],['previous-list',previousBookings],['incoming',received],['mine',visibleStations]]){
   const target=$(id);if(!target)continue;
-  let displayItems=items;
-  if(id==='jobs'){
-   displayItems=items.filter(b=>{
-    if(bookingFilter==='all')return true;
-    if(bookingFilter==='upcoming')return ['accepted','pending'].includes(b.state);
-    if(bookingFilter==='active')return b.state==='active';
-    if(bookingFilter==='completed')return b.state==='completed';
-    if(bookingFilter==='cancelled')return b.state==='cancelled';
-    if(bookingFilter==='pending')return b.state==='pending';
-    return true;
-   });
-  }
-  target.textContent=!user?'Sign in to continue.':!displayItems.length?'Nothing here yet.':'';
-  for(const b of displayItems){
+  const visibleItems=id==='incoming'?requestItems:id==='jobs'?bookingsForFilter(items):items;
+  target.textContent=!user?'Sign in to continue.':!visibleItems.length?(id==='incoming'&&adminRequestFilter==='pending'?'No pending requests.':id==='incoming'&&adminRequestFilter==='active'?'No active sessions.':id==='jobs'&&items.length?'No bookings match this filter.':id==='previous-list'?'No previous bookings yet.':'Nothing here yet.'):'';
+  for(const b of visibleItems){
    const card=document.createElement('article');target.append(card);
    if(id==='mine'){
     card.innerHTML=`<h3>${esc(b.name)}</h3><p>${esc(b.address)} · ${esc(b.connector)} · ${b.lock?'Reserved':b.enabled?'Open':'Paused'}</p>`;
@@ -587,51 +688,41 @@ function panels(){
      return apiRequest(`/api/stations/${encodeURIComponent(b.id)}`,{method:'PATCH',body:JSON.stringify({enabled:!b.enabled})});
     });
    }else{
-    const c=hosts.find(s=>s.id===b.station);
-    card.innerHTML=`<h3>${esc(c?.name||'Charging request')}</h3><span class="pill">${esc(b.state)}</span><p>${esc(c?.address||'Address unavailable')}</p><div class="booking-card-meta"><span>Booking ID<b>${esc(b.id.slice(0,10))}</b></span><span>Duration<b>${b.minutes} min</b></span><span>Payment<b>₹${Math.round(b.minutes/60*500)} · Pending</b></span><span>Session<b>Not recorded</b></span></div><p>Scheduled · ${esc(dateValue(b.created).toLocaleString())}</p>`;
-    const actionRow=document.createElement('div');actionRow.className='row';card.append(actionRow);
-    if(id==='jobs'){
-     button(actionRow,'Directions',()=>window.open(directionsUrl(currentLocation||centre,c||{lat:17.385,lon:78.4867}),'_blank','noopener'));
-     if(['accepted','active'].includes(b.state)){
-      button(actionRow,'Show QR',()=>modal('Booking QR',`<div style="text-align:center"><div style="width:180px;height:180px;margin:12px auto;padding:16px;border:12px solid #173e34;background:white;display:grid;place-items:center;font-size:18px;font-weight:800">QR<br>${esc(b.id.slice(0,8).toUpperCase())}</div><p>Present this code at the supported charging station for check-in.</p></div>`));
-     }
-     if(b.state==='completed'){
-      button(actionRow,'Download invoice',()=>modal('Invoice',`<p><b>Scarface EV invoice</b></p><p>Booking: ${esc(b.id)}</p><p>Amount: ₹${Math.round(b.minutes/60*500)}</p><p>Payment status: Pending</p><button type="button" onclick="window.print()">Print / save PDF</button>`));
-      button(actionRow,'Rate station',()=>modal('Rate station','<label>Rating<select id="rating"><option>5 - Excellent</option><option>4 - Good</option><option>3 - Average</option><option>2 - Poor</option><option>1 - Very poor</option></select></label><button id="submit-rating" class="primary">Submit rating</button>'));
-      button(actionRow,'Book again',()=>{if(c)details(c);else report(Error('Station details unavailable.'))});
-     }
-     button(actionRow,'Report issue',()=>openSupport());
-    }
+    const c=hosts.find(s=>String(s.id)===String(b.station||b.chargerId||'')||(b.chargerId&&String(s.chargerId||'')===String(b.chargerId)));
     if(id==='incoming'){
-     for(const next of actions(b.state,true)){
-      const label={accepted:'Accept',cancelled:'Decline',active:'Start session',completed:'Complete session'}[next];
-      button(actionRow,label,()=>change(b,next));
+     card.className='admin-request-card';
+     const slot=b.scheduledStartTime||b.requestedSlot||b.slot;
+     const timeLabel=slot?'Requested slot':'Submitted';
+     const requestTime=displayDateTime(slot||b.created||b.requestedAt);
+     const duration=b.minutes?`${b.minutes} min`:'Duration unavailable';
+     const reference=requestReference(b.id);
+     const chargerInfo=[c?.chargerId||b.chargerId||b.station,c?.connector||b.connector,c?.location||c?.address].filter(Boolean).join(' · ')||'Charger details unavailable';
+     card.innerHTML=`<div class="admin-request-title"><h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(requestState(b))}">${esc(requestState(b)||'Unknown')}</span></div><p class="admin-request-charger"><strong>Charger:</strong> ${esc(chargerInfo)}</p><div class="admin-request-meta"><p><strong>${timeLabel}:</strong> ${esc(requestTime)}</p><p><strong>Duration:</strong> ${esc(duration)}</p><p><strong>Reference:</strong> ${esc(reference)}</p></div><div class="row admin-request-actions"></div>`;
+    }else if(id==='jobs'||id==='previous-list'){
+     card.className='booking-card';
+     const slot=b.scheduledStartTime||b.requestedSlot||b.slot;
+     const chargerInfo=[c?.chargerId||b.chargerId||b.station,c?.connector||b.connector].filter(Boolean).join(' · ');
+     card.innerHTML=`<div class="admin-request-title"><h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(requestState(b))}">${esc(requestState(b)||'Unknown')}</span></div><p class="booking-card-charger">${esc(chargerInfo||c?.address||'Charger details unavailable')}</p><div class="booking-card-meta"><p><strong>${slot?'Scheduled':'Submitted'}:</strong> ${esc(displayDateTime(slot||b.created||b.requestedAt))}</p><p><strong>Duration:</strong> ${b.minutes?`${esc(b.minutes)} min`:'Not specified'}</p><p><strong>Reference:</strong> ${esc(requestReference(b.id))}</p></div><div class="row booking-card-actions"></div>`;
+     for(const next of id==='jobs'?actions(requestState(b),false):[]){
+      const label={cancelled:'Cancel',active:'Start session',completed:'Complete session'}[next];
+      if(label&&card.lastElementChild)button(card.lastElementChild,label,()=>change(b,next));
      }
-    }else if(id==='jobs'){
-     for(const next of actions(b.state,false)){
-      const label={cancelled:'Cancel',active:'Start session'}[next];
-      if(label)button(actionRow,label,()=>change(b,next));
-     }
+    }
+    if(id==='incoming')for(const next of actions(requestState(b),true)){
+     const label={accepted:'Accept',cancelled:id==='incoming'&&b.state==='pending'?'Decline':'Cancel',active:'Start session',completed:'Complete session'}[next];
+     if(card.lastElementChild)button(card.lastElementChild,label,()=>change(b,next));
     }
    }
   }
  }
- const n=received.filter(x=>x.state==='pending').length;
+ const n=received.filter(x=>requestState(x)==='pending').length;
  document.querySelector('[data-page="host"]').textContent=n?'Host ('+n+')':'Host';
- if($('pending-request-count'))$('pending-request-count').textContent=String(received.filter(x=>x.state==='pending').length);
- if($('active-session-count'))$('active-session-count').textContent=String(received.filter(x=>x.state==='active').length);
- if($('station-count'))$('station-count').textContent=demoMode?'3':String(visibleStations.length);
- if($('total-charger-count'))$('total-charger-count').textContent=String(visibleStations.length||5);
- if($('request-count-badge'))$('request-count-badge').textContent=received.length+(received.length===1?' request':' requests');
- const chargerDetails=$('charger-details');
- if(chargerDetails){
-  chargerDetails.replaceChildren();
-  visibleStations.slice(0,5).forEach((station,index)=>{
-   const row=document.createElement('div');row.className='detail-row';
-   row.innerHTML=`<span>${esc(station.chargerId||`SC-CH-${String(index+1).padStart(3,'0')}`)}</span><span>${esc(station.connector||'Charger')}</span><span>${esc(station.location||station.address||'Location')}</span>`;
-   chargerDetails.append(row);
-  });
- }
+ if($('pending-request-count'))$('pending-request-count').textContent=String(received.filter(x=>requestState(x)==='pending').length);
+ if($('active-session-count'))$('active-session-count').textContent=String(received.filter(x=>requestState(x)==='active').length);
+ if($('station-count'))$('station-count').textContent=String(groupDashboardStations(visibleStations).length);
+ if($('total-charger-count'))$('total-charger-count').textContent=String(visibleStations.length);
+ if($('request-count-badge'))$('request-count-badge').textContent=requestItems.length+(requestItems.length===1?' request':' requests');
+ renderDashboardStations(visibleStations);
  const technicianDetails=$('technician-details');
  if(technicianDetails){
   const technicians=[['TECH-001','Rahul Varma'],['TECH-002','Kiran Kumar'],['TECH-003','Arjun Mehta'],['TECH-004','Sriram'],['TECH-005','Hasith'],['TECH-006','alekhya'],['TECH-007','alekhya'],['TECH-008','alekhya']];
@@ -642,6 +733,329 @@ function panels(){
    technicianDetails.append(row);
   });
  }
+ renderAdminStations();
+}
+function renderAdminStations(){
+ const target=$('admin-station-list');
+ if(!target)return;
+ target.replaceChildren();
+ const query=($('admin-station-search')?.value||'').trim().toLowerCase();
+ const availableStations=isAdminUser()?hosts:hosts.filter(station=>station.owner===user?.uid);
+ if(selectedAdminStationId){
+  const selected=availableStations.find(station=>station.id===selectedAdminStationId);
+  if(selected){renderAdminStationDetails(selected);return}
+  showAdminStationList();
+ }
+ const stations=availableStations
+  .filter(station=>[station.name,station.address,station.connector,station.chargerId,station.location].join(' ').toLowerCase().includes(query));
+ if(!stations.length){
+  target.textContent=query?'No stations match your search.':'No registered stations yet.';
+  return;
+ }
+ for(const station of stations){
+  const card=document.createElement('button');card.type='button';card.className='admin-station-card';
+  const details=document.createElement('div');
+  details.className='admin-station-details';
+  const name=document.createElement('strong');name.textContent=station.name||'Charging station';
+  const info=document.createElement('p');
+  info.textContent=[station.chargerId,station.address||station.location,station.connector].filter(Boolean).join(' · ');
+  const state=document.createElement('span');
+  state.textContent=station.lock?'Reserved':station.enabled?'Available':'Paused';
+  state.className=`pill ${statusClass(state.textContent)}`;
+  details.append(name,info);
+  card.append(details,state);
+  card.onclick=()=>openAdminStationDetails(station);
+  target.append(card);
+ }
+}
+function stationRequestsFor(station){
+ const stationKeys=new Set([station.id,station.chargerId,station.stationId].filter(Boolean).map(String));
+ const stationRequests=received.filter(request=>[request.station,request.stationId,request.chargerId].some(key=>key!=null&&stationKeys.has(String(key))));
+ const pending=stationRequests.filter(request=>requestState(request)==='pending');
+ const active=stationRequests.filter(request=>requestState(request)==='active');
+ return {
+  pending,
+  active,
+  previous:stationRequests.filter(request=>!['pending','active'].includes(requestState(request)))
+ };
+}
+function requestState(request){return String(request.state||request.status||'').toLowerCase()}
+function groupDashboardStations(chargers){
+ const groups=new Map();
+ for(const [index,charger] of chargers.entries()){
+  const name=String(charger.stationName||charger.siteName||charger.name||`Station ${index+1}`);
+  const location=String(charger.location||charger.address||'Location unavailable');
+  const key=String(charger.stationGroupId||charger.siteId||`${name}\u0000${location}`);
+  let group=groups.get(key);
+  if(!group){group={name,location,chargers:[]};groups.set(key,group)}
+  group.chargers.push(charger);
+ }
+ return [...groups.values()];
+}
+function renderDashboardStations(chargers){
+ const target=$('charger-details');
+ if(!target)return;
+ target.replaceChildren();
+ const groups=groupDashboardStations(chargers).slice(0,5);
+ if(!groups.length){target.textContent='No stations registered yet.';return}
+ for(const group of groups){
+  const stationCard=document.createElement('article');
+  stationCard.className='dashboard-station-group';
+  const heading=document.createElement('div');
+  heading.className='dashboard-station-heading';
+  const stationName=document.createElement('strong');
+  stationName.textContent=group.name;
+  const stationLocation=document.createElement('small');
+  stationLocation.textContent=group.location;
+  const stationTitle=document.createElement('div');
+  stationTitle.className='dashboard-station-title';
+  stationTitle.append(stationName,stationLocation);
+  const chargerCount=document.createElement('span');
+  chargerCount.className='pill';
+  chargerCount.textContent=`${group.chargers.length} ${group.chargers.length===1?'charger':'chargers'}`;
+  heading.append(stationTitle,chargerCount);
+  const chargerList=document.createElement('div');
+  chargerList.className='dashboard-charger-list';
+  group.chargers.forEach((charger,index)=>{
+   const row=document.createElement('div');
+   row.className='dashboard-charger-row';
+   const info=document.createElement('div');
+   info.className='dashboard-charger-info';
+   const chargerLink=document.createElement('button');
+   chargerLink.type='button';
+   chargerLink.className='dashboard-charger-link';
+   chargerLink.textContent=charger.chargerId||`Charger ${index+1}`;
+   chargerLink.onclick=()=>{showAdminPage('stations');openAdminStationDetails(charger)};
+   const connector=document.createElement('small');
+   connector.className=`dashboard-charger-connector ${chargerTypeClass(charger.connector)}`;
+   connector.textContent=charger.connector||'Charger details unavailable';
+   info.append(chargerLink,connector);
+   const sessions=stationRequestsFor(charger);
+   const sessionBadges=document.createElement('div');
+   sessionBadges.className='dashboard-charger-sessions';
+   for(const [label,count,kind] of [['Pending',sessions.pending.length,'pending'],['Active',sessions.active.length,'active']]){
+    const badge=document.createElement('span');
+    badge.className=`dashboard-session-badge ${kind}`;
+    const number=document.createElement('strong');
+    number.textContent=String(count);
+    const caption=document.createElement('span');
+    caption.textContent=label;
+    badge.append(number,caption);
+    sessionBadges.append(badge);
+   }
+   const state=document.createElement('span');
+   state.className=`pill dashboard-charger-state ${statusClass(charger.lock?'Reserved':charger.enabled?'Available':'Paused')}`;
+   state.textContent=charger.lock?'Reserved':charger.enabled?'Available':'Paused';
+   row.append(info,sessionBadges,state);
+   chargerList.append(row);
+  });
+  stationCard.append(heading,chargerList);
+  target.append(stationCard);
+ }
+}
+function renderStationRequestList(target,items,emptyMessage){
+ target.replaceChildren();
+ if(!items.length){target.textContent=emptyMessage;return}
+ for(const request of items){
+  const card=document.createElement('article');card.className='admin-station-request';
+  const heading=document.createElement('div');heading.className='admin-station-request-heading';
+  const ref=document.createElement('strong');ref.textContent=`Request ${requestReference(request.id)}`;
+  const state=document.createElement('span');state.className=`pill ${statusClass(request.state)}`;state.textContent=request.state||'Unknown';
+  const detail=document.createElement('p');
+  const requestedSlot=request.scheduledStartTime||request.requestedSlot||request.slot;
+  const duration=request.minutes?`${request.minutes} min`:'Duration unavailable';
+  const when=requestedSlot?`Requested slot: ${displayDateTime(requestedSlot)}`:`Submitted: ${displayDateTime(request.created||request.requestedAt)}`;
+  detail.textContent=`${duration} · ${when}`;
+  heading.append(ref,state);card.append(heading,detail);target.append(card);
+ }
+}
+function renderAdminStationDetails(station){
+ $('admin-station-detail-name').textContent=station.name||'Charging station';
+ $('admin-station-detail-state').textContent=station.lock?'Reserved':station.enabled?'Available':'Paused';
+ $('admin-station-detail-state').className=`pill ${statusClass($('admin-station-detail-state').textContent)}`;
+ const specs=$('admin-station-specs');specs.replaceChildren();
+ const rows=[
+  ['Charger type(s) / connectors',station.connector||'Not specified'],
+  ['Charger ID',station.chargerId||station.id||'Not specified'],
+  ['Location',station.address||station.location||'Not specified']
+ ];
+ for(const [labelText,valueText] of rows){
+  const item=document.createElement('article');
+  const label=document.createElement('small');label.textContent=labelText;
+  const value=document.createElement('strong');value.textContent=valueText;
+  if(labelText==='Charger type(s) / connectors')value.className=chargerTypeClass(valueText);
+  item.append(label,value);specs.append(item);
+ }
+ const groups=stationRequestsFor(station);
+ $('admin-station-pending-count').textContent=String(groups.pending.length);
+ $('admin-station-active-count').textContent=String(groups.active.length);
+ $('admin-station-previous-count').textContent=String(groups.previous.length);
+ renderStationRequestList($('admin-station-pending-requests'),groups.pending,'No pending requests for this station.');
+ renderStationRequestList($('admin-station-active-requests'),groups.active,'No active sessions for this charger.');
+ renderStationRequestList($('admin-station-previous-requests'),groups.previous,'No previous requests for this station.');
+}
+function openAdminStationDetails(station){
+ selectedAdminStationId=station.id;
+ $('admin-station-search').hidden=true;
+ $('admin-station-list').hidden=true;
+ $('admin-station-detail').hidden=false;
+ $('admin-back-button').hidden=true;
+ renderAdminStationDetails(station);
+}
+async function loadAdminAccounts(){
+ const list=$('admin-account-list');
+ if(demoMode){
+  $('admin-account-count').textContent='—';
+  list.textContent='Admin account management is available when connected to the live server.';
+  $('admin-invite-email').disabled=true;
+  $('admin-invite-form').querySelector('button').disabled=true;
+  return;
+ }
+ const result=await apiRequest('/api/admins');
+ const admins=result.items||[];
+ $('admin-account-count').textContent=String(admins.length);
+ list.replaceChildren();
+ if(!admins.length){list.textContent='No admin accounts found.';return}
+ for(const admin of admins){
+  const row=document.createElement('article');row.className='admin-account-row';
+  const avatar=document.createElement('span');avatar.className='admin-account-avatar';
+  avatar.textContent=(admin.name||admin.email||'?').trim().charAt(0).toUpperCase();
+  const info=document.createElement('div');info.className='admin-account-info';
+  const name=document.createElement('strong');name.textContent=admin.name||'Invited admin';
+  const email=document.createElement('span');email.textContent=admin.email;
+  info.append(name,email);
+  const state=document.createElement('span');state.className=`pill ${statusClass(admin.isVerified?'Verified':'Invited')}`;state.textContent=admin.isVerified?'Verified':'Invited';
+  row.append(avatar,info,state);list.append(row);
+ }
+}
+function renderAdminProfile(){
+ $('admin-profile-name').value=user?.displayName||user?.name||'';
+ $('admin-profile-email').value=user?.email||'';
+ $('admin-profile-avatar').src=user?.profileImageURL?`${apiBase}${user.profileImageURL}`:'brand-mark.png';
+}
+function renderAdminSettings(){
+ const appearanceValue=$('admin-appearance-value');
+ if(appearanceValue)appearanceValue.textContent=document.body?.classList?.contains?.('light-theme')?'Light mode':'Dark mode';
+ const citySelect=$('admin-default-city');
+ if(!citySelect.options.length){
+  for(const name of Object.keys(cities))citySelect.add(new Option(name,name));
+ }
+ const savedCity=window.localStorage.getItem('scarfaceDefaultSearchCity');
+ const savedRadius=window.localStorage.getItem('scarfaceDefaultSearchRadius');
+ citySelect.value=cities[savedCity]?savedCity:'Hyderabad';
+ $('admin-default-radius').value=['2','5','10','20'].includes(savedRadius)?savedRadius:'5';
+}
+function openAdminSetting(setting){
+ switch(setting){
+  case 'account':
+   showAdminPage('profile');
+   return;
+  case 'notifications':
+   modal('Notifications','<p>Pending requests and active sessions are shown in Customer Service Requests.</p><p>Email alert delivery is not configured in this app.</p>');
+   return;
+  case 'appearance':{
+   const current=document.body?.classList?.contains?.('light-theme')?'light':'dark';
+   modal('Appearance',`<p>Choose how Scarface EV looks on this device.</p><div class="appearance-options"><button type="button" id="appearance-dark" ${current==='dark'?'disabled':''}>Dark mode</button><button type="button" id="appearance-light" ${current==='light'?'disabled':''}>Light mode</button></div>`);
+   $('appearance-dark').onclick=()=>setAppAppearance('dark');
+   $('appearance-light').onclick=()=>setAppAppearance('light');
+   return;
+  }
+  case 'privacy':
+   modal('Privacy & Security','<p>Sign-in uses an emailed verification code. No password is stored by this app.</p><p>Your registered email is read-only in Profile.</p>');
+   return;
+  case 'language':
+   modal('Language','<p>English is the current display language. Additional translations are not configured.</p>');
+   return;
+  case 'about':
+   modal('About Scarface EV','<p>Manage your charging network, chargers, service requests, and active sessions.</p><p>For account or service help, contact your organization administrator.</p>');
+   return;
+  case 'logout':
+   logoutAdmin();
+   return;
+  default:
+   throw Error('This settings option is not available.');
+ }
+}
+function setAppAppearance(mode){
+ if(!['dark','light'].includes(mode))throw Error('Choose dark or light appearance.');
+ window.localStorage.setItem('scarfaceTheme',mode);
+ document.body?.classList?.toggle?.('light-theme',mode==='light');
+ const appearanceValue=$('admin-appearance-value');
+ if(appearanceValue)appearanceValue.textContent=mode==='light'?'Light mode':'Dark mode';
+ if(dialog?.open)dialog.close();
+}
+function applyAdminPreferences(){
+ const savedCity=window.localStorage.getItem('scarfaceDefaultSearchCity');
+ const savedRadius=window.localStorage.getItem('scarfaceDefaultSearchRadius');
+ if(cities[savedCity])centre=cities[savedCity];
+ if(['2','5','10','20'].includes(savedRadius))$('radius').value=savedRadius;
+}
+function fileAsDataUrl(file){
+ return new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result||''));
+  reader.onerror=()=>reject(Error('Could not read the selected profile image.'));
+  reader.readAsDataURL(file);
+ });
+}
+function setupAdminPages(){
+ $('admin-station-search').oninput=renderAdminStations;
+ $('admin-invite-form').onsubmit=run(async event=>{
+  event.preventDefault();
+  if(demoMode)throw Error('Admin changes require the live server.');
+  const email=$('admin-invite-email').value.trim().toLowerCase();
+  if(!$('admin-invite-email').validity.valid)throw Error('Enter a valid email address.');
+  const result=await apiRequest('/api/admins',{method:'POST',body:JSON.stringify({email})});
+  $('admin-invite-status').textContent=`${result.item.email} can sign in as an admin after verifying that email.`;
+  $('admin-invite-form').reset();
+  await loadAdminAccounts();
+ });
+ $('admin-profile-image').onchange=run(async()=>{
+  const file=$('admin-profile-image').files[0];
+  if(!file)return;
+  if(!['image/jpeg','image/png'].includes(file.type)||file.size>1_000_000)
+   throw Error('Choose a JPEG or PNG image under 1 MB.');
+  $('admin-profile-avatar').src=await fileAsDataUrl(file);
+ });
+ $('admin-profile-form').onsubmit=run(async event=>{
+  event.preventDefault();
+  if(demoMode)throw Error('Profile changes require the live server.');
+  const name=$('admin-profile-name').value.trim();
+  if(!name)throw Error('Enter your name.');
+  const file=$('admin-profile-image').files[0];
+  if(file&&(!['image/jpeg','image/png'].includes(file.type)||file.size>1_000_000))
+   throw Error('Choose a JPEG or PNG image under 1 MB.');
+  const updated=await apiRequest('/api/users/me',{method:'PATCH',body:JSON.stringify({name})});
+  user=updated.user;
+  if(file){
+   const dataUrl=await fileAsDataUrl(file);
+   const image=await apiRequest('/api/users/me/avatar',{method:'POST',body:JSON.stringify({
+    contentType:file.type,data:dataUrl.split(',')[1]
+   })});
+   user=image.user;
+  }
+  $('admin-profile-image').value='';
+  $('admin-profile-status').textContent='Profile saved.';
+  setProfileButton();renderAdminProfile();
+ });
+ $('admin-profile-remove-photo').onclick=run(async()=>{
+  if(demoMode)throw Error('Profile changes require the live server.');
+  await apiRequest('/api/users/me/avatar',{method:'DELETE'});
+  user.profileImageURL=null;
+  $('admin-profile-image').value='';
+  $('admin-profile-status').textContent='Profile photo removed.';
+  setProfileButton();renderAdminProfile();
+ });
+ $('admin-settings-form').onsubmit=run(async event=>{
+  event.preventDefault();
+  const city=$('admin-default-city').value,radius=$('admin-default-radius').value;
+  if(!cities[city]||!['2','5','10','20'].includes(radius))throw Error('Choose a valid city and search radius.');
+  window.localStorage.setItem('scarfaceDefaultSearchCity',city);
+  window.localStorage.setItem('scarfaceDefaultSearchRadius',radius);
+  centre=cities[city];$('radius').value=radius;manualSearchCentre=false;
+  if(mapInitialized)moveSearchCentre(...centre,city,false,true);
+  $('admin-settings-status').textContent='Preferences saved on this device.';
+ });
 }
 async function refreshRemoteData(){
  if(!user||demoMode)return;
@@ -665,6 +1079,7 @@ async function openAuthenticatedApp(){
  setProfileButton();
  showRoleDashboard(user);
  await refreshRemoteData();
+ if(isAdminUser())await loadAdminAccounts();
  if(pollTimer)clearInterval(pollTimer);
  pollTimer=setInterval(()=>refreshRemoteData().catch(report),8000);
 }
@@ -696,4 +1111,5 @@ async function connect(){
  document.querySelector('main').hidden=true;
  panels();
 }
+setupAdminPages();
 connect().catch(report);

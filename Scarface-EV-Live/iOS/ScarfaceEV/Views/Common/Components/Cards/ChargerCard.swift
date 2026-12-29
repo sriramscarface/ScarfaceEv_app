@@ -16,7 +16,7 @@ struct ChargerCard: View {
             HStack {
                 HStack(spacing: 8) {
                     Circle()
-                        .fill(isAvailable ? Color.green : Color.gray)
+                        .fill(isAvailable ? Constants.Colors.success : Constants.Colors.secondary)
                         .frame(width: 10, height: 10)
                     Text(isAvailable ? "Available" : "Offline")
                         .font(.subheadline.weight(.semibold))
@@ -58,14 +58,14 @@ struct ChargerCard: View {
                 HStack(spacing: 4) {
                     Image(systemName: "calendar")
                         .font(.caption2)
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
                     Text("\(charger.totalBookings) bookings")
                         .font(.caption2)
                 }
                 HStack(spacing: 4) {
                     Image(systemName: "leaf.fill")
                         .font(.caption2)
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
                     Text("\(charger.totalBookings * charger.creditsPerHour) credits earned")
                         .font(.caption2)
                 }
@@ -81,7 +81,7 @@ struct ChargerCard: View {
                         Text("Edit")
                     }
                     .font(.subheadline.weight(.medium))
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
                 }
 
                 Spacer()
@@ -92,12 +92,12 @@ struct ChargerCard: View {
                         Text("Delete")
                     }
                     .font(.subheadline.weight(.medium))
-                    .foregroundColor(.red)
+                    .foregroundColor(Constants.Colors.error)
                 }
             }
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(12)
         .shadow(radius: 2)
     }

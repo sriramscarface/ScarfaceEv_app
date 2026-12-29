@@ -46,7 +46,7 @@ struct BookingRequestView: View {
                 }
             .padding()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Constants.Colors.background)
             .navigationTitle("Request Booking")
             .navigationBarTitleDisplayMode(.inline)
             .task {
@@ -68,31 +68,31 @@ struct BookingRequestView: View {
             HStack(spacing: 12) {
                 if isLoadingHost {
                     Circle()
-                        .fill(Color.green.opacity(0.2))
+                        .fill(Constants.Colors.primary.opacity(0.2))
                         .frame(width: 44, height: 44)
-                        .overlay(ProgressView().tint(.green).scaleEffect(0.8))
+                        .overlay(ProgressView().tint(Constants.Colors.primary).scaleEffect(0.8))
                 } else if let imageURL = hostData?.profileImageURL, !imageURL.isEmpty {
                     AsyncImage(url: URL(string: imageURL)) { image in
                         image.resizable().scaledToFill()
                     } placeholder: {
                         Circle()
-                            .fill(Color.green.opacity(0.2))
+                            .fill(Constants.Colors.primary.opacity(0.2))
                             .overlay(
                                 Text(hostData?.name.prefix(1).uppercased() ?? "H")
                                     .font(.headline.bold())
-                                    .foregroundColor(.green)
+                                    .foregroundColor(Constants.Colors.primary)
                             )
                     }
                     .frame(width: 44, height: 44)
                     .clipShape(Circle())
                 } else {
                     Circle()
-                        .fill(Color.green.opacity(0.2))
+                        .fill(Constants.Colors.primary.opacity(0.2))
                         .frame(width: 44, height: 44)
                         .overlay(
                             Text(hostData?.name.prefix(1).uppercased() ?? "H")
                                 .font(.headline.bold())
-                                .foregroundColor(.green)
+                                .foregroundColor(Constants.Colors.primary)
                         )
                 }
 
@@ -108,7 +108,7 @@ struct BookingRequestView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "mappin.circle.fill")
                     .font(.title3)
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
 
                 Text(charger.address)
                     .font(.subheadline)
@@ -137,7 +137,7 @@ struct BookingRequestView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(12)
     }
 
@@ -175,13 +175,13 @@ struct BookingRequestView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .font(.caption)
-                        .foregroundColor(.orange)
+                        .foregroundColor(Constants.Colors.warning)
                     Text("This charger is not available right now. Please schedule for a later time.")
                         .font(.caption)
-                        .foregroundColor(.orange)
+                        .foregroundColor(Constants.Colors.warning)
                 }
                 .padding(10)
-                .background(Color.orange.opacity(0.1))
+                .background(Constants.Colors.warning.opacity(0.1))
                 .cornerRadius(8)
             }
 
@@ -194,13 +194,13 @@ struct BookingRequestView: View {
                         displayedComponents: [.date, .hourAndMinute]
                     )
                     .datePickerStyle(.compact)
-                    .tint(.green)
+                    .tint(Constants.Colors.primary)
 
                     // Show computed end time
                     HStack(spacing: 6) {
                         Image(systemName: "clock.arrow.circlepath")
                             .font(.caption)
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                         Text("Ends at \(endTimeFormatted)")
                             .font(.caption)
                             .foregroundColor(.secondary)
@@ -211,13 +211,13 @@ struct BookingRequestView: View {
                         HStack(spacing: 6) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(.caption)
-                                .foregroundColor(.orange)
+                                .foregroundColor(Constants.Colors.warning)
                             Text("The charger may not be available at this time based on the host's schedule.")
                                 .font(.caption)
-                                .foregroundColor(.orange)
+                                .foregroundColor(Constants.Colors.warning)
                         }
                         .padding(10)
-                        .background(Color.orange.opacity(0.1))
+                        .background(Constants.Colors.warning.opacity(0.1))
                         .cornerRadius(8)
                     }
                 }
@@ -226,7 +226,7 @@ struct BookingRequestView: View {
             }
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(12)
         .onAppear {
             // Auto-select "Schedule for Later" if charger isn't available now
@@ -247,7 +247,7 @@ struct BookingRequestView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
             .foregroundColor(isDisabled ? .secondary : (isSelected ? .white : .primary))
-            .background(isDisabled ? Color(.systemGray5) : (isSelected ? Color.green : Color(.systemGray6)))
+            .background(isDisabled ? Color(.systemGray5) : (isSelected ? Constants.Colors.primary : Color(.systemGray6)))
             .cornerRadius(10)
             .opacity(isDisabled ? 0.6 : 1)
         }
@@ -294,7 +294,7 @@ struct BookingRequestView: View {
             .pickerStyle(SegmentedPickerStyle())
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(12)
     }
 
@@ -308,7 +308,7 @@ struct BookingRequestView: View {
                     .frame(width: 50, height: 50)
                     .background(
                         LinearGradient(
-                            colors: [Color.green, Color.green.opacity(0.7)],
+                            colors: [Constants.Colors.primary, Constants.Colors.primary.opacity(0.7)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -336,9 +336,9 @@ struct BookingRequestView: View {
                 HStack(spacing: 4) {
                     Text("\(viewModel.estimatedCredits)")
                         .font(.title2.bold())
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
                     Image(systemName: "leaf.fill")
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
                         .font(.title3)
                 }
             }
@@ -349,7 +349,7 @@ struct BookingRequestView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(12)
     }
 }
@@ -370,7 +370,7 @@ struct SpecPill: View {
         .foregroundColor(.primary)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(Color.green.opacity(0.1))
+        .background(Constants.Colors.primary.opacity(0.1))
         .cornerRadius(8)
     }
 }
@@ -387,9 +387,9 @@ struct PaymentOptionRow: View {
             HStack(spacing: 12) {
                 Image(systemName: icon)
                     .font(.title3)
-                    .foregroundColor(isSelected ? .white : .green)
+                    .foregroundColor(isSelected ? .white : Constants.Colors.primary)
                     .frame(width: 40, height: 40)
-                    .background(isSelected ? Color.green : Color.green.opacity(0.1))
+                    .background(isSelected ? Constants.Colors.primary : Constants.Colors.primary.opacity(0.1))
                     .cornerRadius(8)
                 
                 VStack(alignment: .leading, spacing: 2) {
@@ -405,14 +405,14 @@ struct PaymentOptionRow: View {
                 
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
                 }
             }
             .padding()
             .background(Color(.systemGray6))
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(isSelected ? Color.green : Color.clear, lineWidth: 2)
+                    .stroke(isSelected ? Constants.Colors.primary : Color.clear, lineWidth: 2)
             )
             .cornerRadius(8)
         }

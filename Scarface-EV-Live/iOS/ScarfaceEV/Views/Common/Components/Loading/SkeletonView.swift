@@ -12,7 +12,7 @@ struct SkeletonView: View {
                         LinearGradient(
                             gradient: Gradient(colors: [
                                 Color.clear,
-                                Color.white.opacity(0.5),
+                                Constants.Colors.cardBackground.opacity(0.5),
                                 Color.clear
                             ]),
                             startPoint: .leading,

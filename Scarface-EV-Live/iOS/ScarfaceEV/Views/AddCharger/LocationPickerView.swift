@@ -41,7 +41,7 @@ struct LocationPickerView: View {
                                 Annotation("", coordinate: pin) {
                                     Image(systemName: "mappin.circle.fill")
                                         .font(.system(size: 40))
-                                        .foregroundColor(.green)
+                                        .foregroundColor(Constants.Colors.primary)
                                         .shadow(color: .black.opacity(0.3), radius: 4, x: 0, y: 2)
                                 }
                             }
@@ -64,7 +64,7 @@ struct LocationPickerView: View {
                                     Spacer()
                                     Image(systemName: "plus.circle.fill")
                                         .font(.system(size: 30))
-                                        .foregroundColor(.green.opacity(0.7))
+                                        .foregroundColor(Constants.Colors.primary.opacity(0.7))
                                         .shadow(color: .white, radius: 2)
                                     Spacer()
                                 }
@@ -80,7 +80,7 @@ struct LocationPickerView: View {
                         if showInstructions {
                             HStack {
                                 Image(systemName: "hand.tap.fill")
-                                    .foregroundColor(.green)
+                                    .foregroundColor(Constants.Colors.primary)
                                 Text("Tap anywhere on the map to place your charger pin")
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
@@ -93,7 +93,7 @@ struct LocationPickerView: View {
                             .padding()
                             .background(
                                 LinearGradient(
-                                    colors: [Color.green.opacity(0.15), Color.green.opacity(0.05)],
+                                    colors: [Constants.Colors.primary.opacity(0.15), Constants.Colors.primary.opacity(0.05)],
                                     startPoint: .leading,
                                     endPoint: .trailing
                                 )
@@ -105,7 +105,7 @@ struct LocationPickerView: View {
                         if let pin = pinLocation {
                             HStack(spacing: 12) {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundColor(.green)
+                                    .foregroundColor(Constants.Colors.primary)
                                     .font(.title2)
 
                                 VStack(alignment: .leading, spacing: 4) {
@@ -127,15 +127,15 @@ struct LocationPickerView: View {
                                         Text("Clear")
                                     }
                                     .font(.caption.weight(.medium))
-                                    .foregroundColor(.red)
+                                    .foregroundColor(Constants.Colors.error)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 6)
-                                    .background(Color.red.opacity(0.1))
+                                    .background(Constants.Colors.error.opacity(0.1))
                                     .cornerRadius(8)
                                 }
                             }
                             .padding()
-                            .background(Color.green.opacity(0.05))
+                            .background(Constants.Colors.primary.opacity(0.05))
                             .cornerRadius(12)
                         }
 
@@ -167,7 +167,7 @@ struct LocationPickerView: View {
                                 .foregroundColor(.white)
                                 .background(
                                     LinearGradient(
-                                        colors: [Color.green, Color.green.opacity(0.8)],
+                                        colors: [Constants.Colors.primary, Constants.Colors.primary.opacity(0.8)],
                                         startPoint: .leading,
                                         endPoint: .trailing
                                     )
@@ -184,17 +184,17 @@ struct LocationPickerView: View {
                                 .font(.subheadline.weight(.medium))
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 44)
-                                .foregroundColor(.green)
-                                .background(Color.white)
+                                .foregroundColor(Constants.Colors.primary)
+                                .background(Constants.Colors.cardBackground)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 8)
-                                        .stroke(Color.green, lineWidth: 2)
+                                        .stroke(Constants.Colors.primary, lineWidth: 2)
                                 )
                             }
                         }
                     }
                     .padding()
-                    .background(Color.white)
+                    .background(Constants.Colors.cardBackground)
                     .cornerRadius(20, corners: [.topLeft, .topRight])
                     .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: -2)
                 }
@@ -204,7 +204,7 @@ struct LocationPickerView: View {
                         Button("Cancel") {
                             dismiss()
                         }
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
                     }
 
                     ToolbarItem(placement: .principal) {

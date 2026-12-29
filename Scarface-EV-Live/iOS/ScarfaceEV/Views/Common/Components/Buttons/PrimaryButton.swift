@@ -22,7 +22,7 @@ struct PrimaryButton: View {
             .background(
                 isDisabled ?
                     LinearGradient(colors: [Color.gray, Color.gray], startPoint: .leading, endPoint: .trailing) :
-                    LinearGradient(colors: [Color.green, Color.green.opacity(0.8)], startPoint: .leading, endPoint: .trailing)
+                    LinearGradient(colors: [Constants.Colors.primary, Constants.Colors.primary.opacity(0.8)], startPoint: .leading, endPoint: .trailing)
             )
             .cornerRadius(12)
         }

@@ -23,9 +23,9 @@ extension View {
     func cardStyle() -> some View {
         self
             .padding()
-            .background(Color.white)
+            .background(Constants.Colors.cardBackground)
             .cornerRadius(12)
-            .shadow(color: .black.opacity(0.05), radius: 4, x: 0, y: 2)
+            .shadow(color: .black.opacity(0.25), radius: 4, x: 0, y: 2)
     }
 }
 

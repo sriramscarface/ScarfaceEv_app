@@ -8,7 +8,7 @@ struct ErrorView: View {
         VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 50))
-                .foregroundColor(.orange)
+                .foregroundColor(Constants.Colors.warning)
             
             Text("Oops!")
                 .font(.title.bold())
@@ -23,6 +23,6 @@ struct ErrorView: View {
                 .padding(.horizontal, 40)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground))
+        .background(Constants.Colors.background)
     }
 }

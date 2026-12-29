@@ -29,13 +29,13 @@ struct HostDashboardView: View {
                         }) {
                             Image(systemName: requestViewModel.incomingRequests.isEmpty ? "bell" : "bell.fill")
                                 .font(.title2)
-                                .foregroundColor(requestViewModel.incomingRequests.isEmpty ? .primary : .orange)
+                                .foregroundColor(requestViewModel.incomingRequests.isEmpty ? .primary : Constants.Colors.warning)
                         }
 
                         if !requestViewModel.incomingRequests.isEmpty {
                             ZStack {
                                 Circle()
-                                    .fill(Color.red)
+                                    .fill(Constants.Colors.error)
                                     .frame(width: 18, height: 18)
 
                                 Text("\(requestViewModel.incomingRequests.count)")
@@ -88,15 +88,15 @@ struct HostDashboardView: View {
                         }
                         .frame(maxWidth: .infinity)
                         .frame(height: 56)
-                        .foregroundColor(.green)
-                        .background(Color.green.opacity(0.15))
+                        .foregroundColor(Constants.Colors.primary)
+                        .background(Constants.Colors.primary.opacity(0.15))
                         .cornerRadius(12)
                     }
                 }
             }
             .padding()
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Constants.Colors.background)
         .onAppear {
             if let hostId = authService.currentUser?.id {
                 viewModel.ensureListening(hostId: hostId)
@@ -136,7 +136,7 @@ struct HostDashboardView: View {
             HStack(spacing: 12) {
                 Image(systemName: "exclamationmark.circle.fill")
                     .font(.title2)
-                    .foregroundColor(.orange)
+                    .foregroundColor(Constants.Colors.warning)
                 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("New Booking Request!")
@@ -155,7 +155,7 @@ struct HostDashboardView: View {
             .padding()
             .background(
                 LinearGradient(
-                    colors: [Color.orange.opacity(0.15), Color.orange.opacity(0.05)],
+                    colors: [Constants.Colors.warning.opacity(0.15), Constants.Colors.warning.opacity(0.05)],
                     startPoint: .leading,
                     endPoint: .trailing
                 )
@@ -163,7 +163,7 @@ struct HostDashboardView: View {
             .cornerRadius(12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.orange, lineWidth: 2)
+                    .stroke(Constants.Colors.warning, lineWidth: 2)
             )
         }
         .buttonStyle(PlainButtonStyle())
@@ -176,7 +176,7 @@ struct HostDashboardView: View {
                 Circle()
                     .fill(
                         LinearGradient(
-                            colors: [Color.green.opacity(0.2), Color.green.opacity(0.05)],
+                            colors: [Constants.Colors.primary.opacity(0.2), Constants.Colors.primary.opacity(0.05)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -185,7 +185,7 @@ struct HostDashboardView: View {
                 
                 Image(systemName: "leaf.fill")
                     .font(.system(size: 50))
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
             }
             
             VStack(spacing: 12) {
@@ -232,13 +232,13 @@ struct HostDashboardView: View {
                 .foregroundColor(.white)
                 .background(
                     LinearGradient(
-                        colors: [Color.green, Color.green.opacity(0.8)],
+                        colors: [Constants.Colors.primary, Constants.Colors.primary.opacity(0.8)],
                         startPoint: .leading,
                         endPoint: .trailing
                     )
                 )
                 .cornerRadius(12)
-                .shadow(color: .green.opacity(0.3), radius: 8, x: 0, y: 4)
+                .shadow(color: Constants.Colors.primary.opacity(0.3), radius: 8, x: 0, y: 4)
             }
             .padding(.horizontal)
             
@@ -261,9 +261,9 @@ struct BenefitRow: View {
         HStack(spacing: 16) {
             Image(systemName: icon)
                 .font(.title2)
-                .foregroundColor(.green)
+                .foregroundColor(Constants.Colors.primary)
                 .frame(width: 44, height: 44)
-                .background(Color.green.opacity(0.1))
+                .background(Constants.Colors.primary.opacity(0.1))
                 .cornerRadius(10)
             
             VStack(alignment: .leading, spacing: 4) {
@@ -277,7 +277,7 @@ struct BenefitRow: View {
             Spacer()
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(12)
         .shadow(color: .black.opacity(0.05), radius: 2, x: 0, y: 1)
     }

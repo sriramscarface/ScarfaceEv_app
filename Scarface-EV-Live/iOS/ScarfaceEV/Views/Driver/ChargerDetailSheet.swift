@@ -12,16 +12,16 @@ struct ChargerDetailSheet: View {
             VStack(spacing: 16) {
                 // Charger specs row
                 HStack(spacing: 12) {
-                    InfoPill(icon: charger.type.icon, label: charger.type.rawValue, color: .green)
-                    InfoPill(icon: "cable.connector", label: charger.connectorType.rawValue, color: .blue)
-                    InfoPill(icon: "bolt.fill", label: "\(String(format: "%.1f", charger.maxSpeed)) kW", color: .orange)
+                    InfoPill(icon: charger.type.icon, label: charger.type.rawValue, color: Constants.Colors.primary)
+                    InfoPill(icon: "cable.connector", label: charger.connectorType.rawValue, color: Constants.Colors.primary)
+                    InfoPill(icon: "bolt.fill", label: "\(String(format: "%.1f", charger.maxSpeed)) kW", color: Constants.Colors.warning)
                 }
                 
                 // Location row
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "mappin.circle.fill")
                         .font(.title3)
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(charger.address)
                             .font(.subheadline.weight(.semibold))
@@ -46,7 +46,7 @@ struct ChargerDetailSheet: View {
                         .padding(12)
                         .background(
                             LinearGradient(
-                                colors: [Color.green, Color.green.opacity(0.7)],
+                                colors: [Constants.Colors.primary, Constants.Colors.primary.opacity(0.7)],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             )
@@ -57,7 +57,7 @@ struct ChargerDetailSheet: View {
                         HStack(spacing: 4) {
                             Text("\(charger.creditsPerHour)")
                                 .font(.title2.bold())
-                                .foregroundColor(.green)
+                                .foregroundColor(Constants.Colors.primary)
                             Text("credits/hour")
                                 .font(.subheadline)
                                 .foregroundColor(.secondary)
@@ -69,7 +69,7 @@ struct ChargerDetailSheet: View {
                     Spacer()
                 }
                 .padding(16)
-                .background(Color.green.opacity(0.05))
+                .background(Constants.Colors.primary.opacity(0.05))
                 .cornerRadius(12)
             }
             .padding(.horizontal, 20)

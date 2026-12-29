@@ -12,7 +12,7 @@ struct BookingConfirmationView: View {
 
     var body: some View {
         ZStack {
-            Color(.systemGroupedBackground)
+            Constants.Colors.background
                 .ignoresSafeArea()
 
             if isLoading {
@@ -37,7 +37,7 @@ struct BookingConfirmationView: View {
                             Circle()
                                 .fill(
                                     LinearGradient(
-                                        colors: [Color.green.opacity(0.2), Color.green.opacity(0.05)],
+                                        colors: [Constants.Colors.primary.opacity(0.2), Constants.Colors.primary.opacity(0.05)],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     )
@@ -46,7 +46,7 @@ struct BookingConfirmationView: View {
 
                             Image(systemName: "checkmark.circle.fill")
                                 .font(.system(size: 70))
-                                .foregroundColor(.green)
+                                .foregroundColor(Constants.Colors.primary)
                         }
                         .padding(.top, 20)
 
@@ -135,7 +135,7 @@ struct BookingConfirmationView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Image(systemName: "info.circle.fill")
-                                .foregroundColor(.blue)
+                                .foregroundColor(Constants.Colors.primary)
                             Text("Access Instructions")
                                 .font(.subheadline.weight(.medium))
                                 .foregroundColor(.primary)
@@ -150,7 +150,7 @@ struct BookingConfirmationView: View {
             }
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(16)
         .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
         .padding(.horizontal)
@@ -168,7 +168,7 @@ struct BookingConfirmationView: View {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "mappin.circle.fill")
                         .font(.title2)
-                        .foregroundColor(.red)
+                        .foregroundColor(Constants.Colors.error)
 
                     Text(charger.address)
                         .font(.body)
@@ -192,7 +192,7 @@ struct BookingConfirmationView: View {
                     .padding()
                     .background(
                         LinearGradient(
-                            colors: [Color.green, Color.green.opacity(0.8)],
+                            colors: [Constants.Colors.primary, Constants.Colors.primary.opacity(0.8)],
                             startPoint: .leading,
                             endPoint: .trailing
                         )
@@ -202,7 +202,7 @@ struct BookingConfirmationView: View {
             }
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(16)
         .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
         .padding(.horizontal)
@@ -242,7 +242,7 @@ struct BookingConfirmationView: View {
             }
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(16)
         .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
         .padding(.horizontal)
@@ -257,7 +257,7 @@ struct BookingConfirmationView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "leaf.fill")
                             .font(.title2)
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
 
                         Text(isHost ? "Credits Earned" : "Credits Used")
                             .font(.headline)
@@ -274,26 +274,26 @@ struct BookingConfirmationView: View {
                 HStack(spacing: 4) {
                     Text(isHost ? "+" : "-")
                         .font(.title.bold())
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
                     Text("\(booking.creditsUsed ?? 0)")
                         .font(.title.bold())
-                        .foregroundColor(.green)
+                        .foregroundColor(Constants.Colors.primary)
                 }
             }
             .padding()
             .background(
                 LinearGradient(
-                    colors: [Color.green.opacity(0.1), Color.green.opacity(0.05)],
+                    colors: [Constants.Colors.primary.opacity(0.1), Constants.Colors.primary.opacity(0.05)],
                     startPoint: .leading,
                     endPoint: .trailing
                 )
             )
         }
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(16)
         .overlay(
             RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.green.opacity(0.3), lineWidth: 2)
+                .stroke(Constants.Colors.primary.opacity(0.3), lineWidth: 2)
         )
         .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
         .padding(.horizontal)
@@ -330,7 +330,7 @@ struct BookingConfirmationView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "checkmark.seal.fill")
                             .font(.caption)
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                         Text("Verified Driver")
                             .font(.caption)
                             .foregroundColor(.secondary)
@@ -341,7 +341,7 @@ struct BookingConfirmationView: View {
             }
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(16)
         .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
         .padding(.horizontal)
@@ -349,12 +349,12 @@ struct BookingConfirmationView: View {
 
     private func driverInitialsView(_ driver: User) -> some View {
         Circle()
-            .fill(Color.green.opacity(0.2))
+            .fill(Constants.Colors.primary.opacity(0.2))
             .frame(width: 60, height: 60)
             .overlay(
                 Text(driver.name.prefix(1).uppercased())
                     .font(.title2.bold())
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
             )
     }
 
@@ -389,7 +389,7 @@ struct BookingConfirmationView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "checkmark.seal.fill")
                             .font(.caption)
-                            .foregroundColor(.green)
+                            .foregroundColor(Constants.Colors.primary)
                         Text("Verified Host")
                             .font(.caption)
                             .foregroundColor(.secondary)
@@ -400,7 +400,7 @@ struct BookingConfirmationView: View {
             }
         }
         .padding()
-        .background(Color.white)
+        .background(Constants.Colors.cardBackground)
         .cornerRadius(16)
         .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 2)
         .padding(.horizontal)
@@ -408,12 +408,12 @@ struct BookingConfirmationView: View {
 
     private func hostInitialsView(_ host: User) -> some View {
         Circle()
-            .fill(Color.green.opacity(0.2))
+            .fill(Constants.Colors.primary.opacity(0.2))
             .frame(width: 60, height: 60)
             .overlay(
                 Text(host.name.prefix(1).uppercased())
                     .font(.title2.bold())
-                    .foregroundColor(.green)
+                    .foregroundColor(Constants.Colors.primary)
             )
     }
 
@@ -481,7 +481,7 @@ struct DetailRow: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.title3)
-                .foregroundColor(.green)
+                .foregroundColor(Constants.Colors.primary)
                 .frame(width: 32)
 
             VStack(alignment: .leading, spacing: 4) {
