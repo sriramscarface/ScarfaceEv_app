@@ -6,8 +6,15 @@ let centre=cities.Hyderabad, directory=[],hosts=[],requests=[],received=[],marke
 let locationWatchId=null,hasLocationFix=false,hostSnapshotLoaded=false,hostIds=new Set(),mapInitialized=false;
 let manualSearchCentre=false;
 let adminPageHistory=[],currentAdminPage='dashboard',selectedAdminStationId=null,adminRequestFilter='all';
-let user,page='explore',pollTimer,otpRequested=false,bookingFilter='all';
+let user,page='explore',pollTimer,otpRequested=false;
 let demoMode=false;
+let bookingFilter='all';
+const vehicleStorageKey='scarfaceEvVehicles';
+const settingsStorageKey='scarfaceEvSettings';
+const favouritesStorageKey='scarfaceEvFavourites';
+let vehicles=JSON.parse(window.localStorage.getItem(vehicleStorageKey)||'[]');
+let favourites=JSON.parse(window.localStorage.getItem(favouritesStorageKey)||'[]');
+let savedSettings=JSON.parse(window.localStorage.getItem(settingsStorageKey)||'{}');
 const sessionKey='scarfaceApiSession';
 let sessionToken=window.localStorage.getItem(sessionKey);
 const apiBase=(window.SCARFACE_API_URL||window.localStorage.getItem('scarfaceApiBaseURL')||'').replace(/\/$/,'');
@@ -51,11 +58,11 @@ function setProfileButton(){
  const label=isHostUser()?'Admin':user?.displayName||user?.email||'Account';
  if($('account')){
   $('account').setAttribute?.('aria-label',label);
-  if(demoMode||document.body?.classList?.contains?.('admin-mode')){
-   const initial=(label.trim().charAt(0)||'?').toUpperCase();
-   const photo=user?.profileImageURL&&!demoMode?`${apiBase}${user.profileImageURL}`:'';
-   $('account').innerHTML=`${photo?`<img class="profile-button-avatar" src="${esc(photo)}" alt="">`:`<span>${esc(initial)}</span>`}<b>${esc(label)}</b><i>›</i>`;
-  }else $('account').textContent=(label.trim().charAt(0)||'?').toUpperCase();
+  const initial=(label.trim().charAt(0)||'?').toUpperCase();
+  const photo=user?.profileImageURL&&!demoMode?`${apiBase}${user.profileImageURL}`:'';
+  const avatar=photo?`<img class="profile-button-avatar" src="${esc(photo)}" alt="">`:`<span>${esc(initial)}</span>`;
+  const adminMode=isAdminUser()||document.body?.classList?.contains?.('admin-mode');
+  $('account').innerHTML=adminMode?`${avatar}<b>${esc(label)}</b><i>›</i>`:avatar;
  }
 }
 function showRoleDashboard(u){
@@ -66,10 +73,14 @@ function showRoleDashboard(u){
  if(hostNav)hostNav.hidden=!admin;
  if($('register'))$('register').hidden=!isHostUser(u)||demoMode;
  if($('add'))$('add').hidden=!isHostUser(u)||demoMode;
- if($('menu-toggle'))$('menu-toggle').hidden=!admin;
- if($('admin-sidebar'))$('admin-sidebar').hidden=!admin;
+ if($('menu-toggle'))$('menu-toggle').hidden=false;
+ if($('admin-sidebar'))$('admin-sidebar').hidden=false;
  if($('admin-back-button'))$('admin-back-button').hidden=!admin;
+ if($('admin-menu'))$('admin-menu').hidden=!admin;
+ if($('customer-menu'))$('customer-menu').hidden=admin;
  document.body?.classList?.toggle?.('admin-mode',admin);
+ document.body?.classList?.toggle?.('customer-mode',!admin);
+ document.body?.classList?.add?.('dashboard-mode');
  closeAdminMenu();
  navigate(isHostUser(u)?'host':'customer');
  if(admin){
@@ -84,6 +95,10 @@ function showRoleDashboard(u){
   document.querySelectorAll('.admin-page').forEach(section=>{section.hidden=true});
   $('service-requests-section').hidden=false;
  }
+  else{
+  document.querySelectorAll('[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage==='dashboard'));
+   document.querySelectorAll('[data-customer-page]').forEach(item=>item.classList.toggle('on',item.dataset.customerPage==='dashboard'));
+  }
 }
 const report=e=>{
  const target=dialog.open?$('error'):(!$('auth-screen').hidden?$('auth-error'):$('notice'));
@@ -160,6 +175,21 @@ function showAdminPage(pageName,options={}){
  if(pageName==='settings')renderAdminSettings();
  $('admin-back-button').hidden=false;
 }
+document.querySelectorAll('[data-customer-page]').forEach(button=>{
+ button.onclick=()=>{
+  const pageName=button.dataset.customerPage;
+  document.querySelectorAll('[data-customer-page]').forEach(item=>item.classList.toggle('on',item===button));
+  closeAdminMenu();
+  if(pageName==='dashboard')navigate('customer');
+  else if(pageName==='stations')navigate('explore');
+  else if(pageName==='requests')navigate('trips');
+  else if(pageName==='previous')navigate('previous');
+  else if(pageName==='profile')openProfile();
+  else if(pageName==='about')openAbout();
+  else if(pageName==='support')openSupport();
+  else if(pageName==='settings')openSettings();
+ };
+});
 function logoutAdmin(){
  closeAdminMenu();
  if(demoMode){window.location.reload();return}
@@ -188,9 +218,18 @@ function navigate(p){
  if(p==='host'&&!isHostUser())p='customer';
  if(p==='customer'&&isHostUser())p='host';
  page=p;
- for(const id of ['customer','explore','host','trips'])$(id).hidden=p!==id;
+ const customerWorkspace=p==='customer'||p==='explore';
+ $('customer').hidden=!customerWorkspace;
+ $('explore').hidden=!customerWorkspace;
+ $('host').hidden=p!=='host';
+ $('trips').hidden=p!=='trips';
+ $('previous').hidden=p!=='previous';
  document.querySelectorAll('.role-nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===p));
- if(p==='explore'){
+ document.querySelectorAll('[data-customer-page]').forEach(item=>{
+  const target=item.dataset.customerPage;
+  item.classList.toggle('on',target===(p==='customer'?'dashboard':p==='explore'?'stations':p==='trips'?'requests':p));
+ });
+ if(customerWorkspace){
   setupMap();map?.invalidateSize();
   nearby();
   if(locationWatchId===null)startLocationTracking();
@@ -254,7 +293,16 @@ function showStations(){
  markers?.clearLayers();
  const term=$('filter').value.toLowerCase().trim();
  const radius=+$('radius').value;
- const list=[...hosts,...directory].filter(c=>km(c)<=radius&&(!$('only').checked||openForBooking(c))&&[c.name,c.address,c.connector].join(' ').toLowerCase().includes(term)).sort((a,b)=>km(a)-km(b));
+ const chargerType=$('charger-type')?.value||'';
+ const availability=$('availability-filter')?.value||'';
+ const list=[...hosts,...directory].filter(c=>{
+  const text=[c.name,c.address,c.connector].join(' ').toLowerCase();
+  const chargerText=String(c.connector||'').toLowerCase();
+  const typeMatch=!chargerType||(chargerType==='dc'?chargerText.includes('dc')||chargerText.includes('fast'):chargerType==='ac'?chargerText.includes('ac')||chargerText.includes('type 2'):text.includes(chargerType));
+  const status=stationStatus(c).toLowerCase();
+  const availabilityMatch=!availability||(availability==='available'?status.includes('bookable')||status.includes('open'):availability==='busy'?status.includes('reserved'):availability==='offline'?status.includes('paused')||status.includes('directory only'):true);
+  return km(c)<=radius&&(!$('only').checked||openForBooking(c))&&text.includes(term)&&typeMatch&&availabilityMatch;
+ }).sort((a,b)=>km(a)-km(b));
  $('count').textContent=list.length+' nearby';$('stations').replaceChildren();
  for(const c of list){
   const btn=document.createElement('button');btn.className='station';
@@ -387,8 +435,10 @@ function setupMap(){
  $('city').onchange=e=>{if(e.target.value){manualSearchCentre=true;moveSearchCentre(...cities[e.target.value],e.target.value)}e.target.value=''};
  $('radius').onchange=()=>moveSearchCentre(...centre,'Current search area');
  $('search').onclick=()=>{manualSearchCentre=true;const p=map?.getCenter().wrap();moveSearchCentre(...(p?[p.lat,p.lng]:centre),'Selected on map')};
+ $('search-filter').onclick=showStations;
  $('gps').onclick=()=>locationWatchId!==null?stopLocationTracking():startLocationTracking();
  $('filter').oninput=$('only').onchange=showStations;
+ $('charger-type').onchange=$('availability-filter').onchange=showStations;
  $('search-position').textContent='Search centre · Hyderabad default · 17.38500, 78.48670';
 }
 function details(c){
@@ -484,7 +534,7 @@ function startLocalDashboardPreview(){
  panels();showStations();
 }
 function setupAuthForms(){
- if(localPreviewAvailable()){
+ if(localPreviewAvailable()||!apiBase){
   $('auth-description').textContent='Local demo: enter an email to open a dashboard. Backend data is not changed.';
   $('send-link').textContent='Continue to dashboard';
  }
@@ -499,12 +549,13 @@ function setupAuthForms(){
   const button=$('send-link');
   button.disabled=true;
   try{
-   if(localPreviewAvailable())startLocalDashboardPreview();
+   if(localPreviewAvailable()||!apiBase)startLocalDashboardPreview();
    else if(otpRequested)await verifyOtp();
    else await requestOtp();
   }
   finally{button.disabled=false}
  });
+ updateContinueState();
 }
 function updateWelcomeHeading(){
  const input=$('email-address');
@@ -531,6 +582,56 @@ function account(){
  };
 }
 $('account').onclick=account;
+function openProfile(){
+ if(!user)return account();
+ const vehicleRows=vehicles.length?vehicles.map((v,i)=>`<div class="vehicle-row"><div><b>${esc(v.brand)} ${esc(v.model)}</b><br><small>${esc(v.registration)} · ${esc(v.battery||'Battery not set')} · ${esc(v.connector||'Connector not set')}</small></div><button type="button" data-remove-vehicle="${i}" aria-label="Remove vehicle">Remove</button></div>`).join(''):'<p>No EVs added yet.</p>';
+ modal('Customer profile',`<div class="profile-grid">
+ <article><h3>Personal information</h3><label>Profile photo<input type="file" accept="image/*"></label><label>Full name<input id="profile-name" value="${esc(user.displayName||'')}"></label></article>
+ <article><h3>Contact details</h3><label>Email<input value="${esc(user.email||'')}" readonly></label><label>Mobile number<input id="profile-mobile" value="" placeholder="+91 mobile number"></label><p><span class="pill">Email verified</span></p></article>
+ <article><h3>My vehicles</h3>${vehicleRows}<label>Brand<input id="vehicle-brand" placeholder="Tata"></label><label>Model<input id="vehicle-model" placeholder="Nexon EV"></label><label>Registration number<input id="vehicle-registration" placeholder="TS 00 AB 1234"></label><label>Battery capacity<input id="vehicle-battery" placeholder="40 kWh"></label><label>Connector type<select id="vehicle-connector"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option></select></label><button id="add-vehicle" class="primary" type="button">Add vehicle</button></article>
+ <article><h3>Account security</h3><p>Sign-in: Email verification</p><button type="button" id="profile-security">Security settings</button><h3>Notifications</h3><label><input type="checkbox" checked> Booking alerts</label><label><input type="checkbox" checked> Charging alerts</label></article></div>`);
+ $('add-vehicle').onclick=()=>{
+  const brand=$('vehicle-brand').value.trim(),model=$('vehicle-model').value.trim(),registration=$('vehicle-registration').value.trim();
+  if(!brand||!model||!registration)return report(Error('Enter the brand, model and registration number.'));
+  vehicles.push({brand,model,registration,battery:$('vehicle-battery').value.trim(),connector:$('vehicle-connector').value});
+  window.localStorage.setItem(vehicleStorageKey,JSON.stringify(vehicles));openProfile();
+ };
+ document.querySelectorAll('[data-remove-vehicle]').forEach(button=>button.onclick=()=>{vehicles.splice(+button.dataset.removeVehicle,1);window.localStorage.setItem(vehicleStorageKey,JSON.stringify(vehicles));openProfile()});
+ $('profile-security').onclick=openSettings;
+}
+function openSettings(){
+ modal('Settings',`<div class="settings-grid">
+ <article><h3>Appearance</h3><label><select id="setting-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label></article>
+ <article><h3>Language</h3><label><select id="setting-language"><option>English</option><option>Telugu</option><option>Hindi</option></select></label></article>
+ <article><h3>Location</h3><p>GPS permission: <b id="gps-setting-status">${hasLocationFix?'Enabled':'Not enabled'}</b></p><button type="button" id="settings-location">Update location permission</button></article>
+ <article><h3>Notifications</h3><label><input id="push-notifications" type="checkbox"> Push notifications</label><label><input id="email-notifications" type="checkbox" checked> Email notifications</label></article>
+ <article><h3>Map preferences</h3><label><select id="setting-map"><option value="light">Light</option><option value="dark">Dark</option><option value="satellite">Satellite</option></select></label></article>
+ <article><h3>Privacy & security</h3><label><input id="setting-biometric" type="checkbox"> Biometric login on supported devices</label><button type="button" id="delete-account">Delete account</button></article>
+ <article><h3>Account</h3><button type="button" id="settings-logout">Logout</button></article></div><button id="save-settings" class="primary" type="button">Save settings</button>`);
+ ['theme','language','map'].forEach(key=>{const el=$('setting-'+key);if(el&&savedSettings[key])el.value=savedSettings[key]});
+ if(savedSettings.pushNotifications)$('push-notifications').checked=true;
+ if(savedSettings.emailNotifications===false)$('email-notifications').checked=false;
+ if(savedSettings.biometric)$('setting-biometric').checked=true;
+ $('settings-location').onclick=()=>{if(locationWatchId===null)startLocationTracking();dialog.close()};
+ $('save-settings').onclick=()=>{savedSettings={theme:$('setting-theme').value,language:$('setting-language').value,map:$('setting-map').value,pushNotifications:$('push-notifications').checked,emailNotifications:$('email-notifications').checked,biometric:$('setting-biometric').checked};window.localStorage.setItem(settingsStorageKey,JSON.stringify(savedSettings));applySavedSettings();dialog.close()};
+ $('settings-logout').onclick=()=>{$('admin-logout').click()};
+ $('delete-account').onclick=()=>report(Error('Account deletion requires confirmation through account support.'));
+}
+function applySavedSettings(){
+ document.body.classList.toggle('dark-theme',savedSettings.theme==='dark');
+}
+function openSupport(){
+ modal('Help & support',`<p>Our support team can help with bookings, payments, station access and account issues.</p><div class="support-grid"><a href="tel:+918000000000"><b>Call support</b><span>+91 80000 00000</span></a><a href="mailto:support@scarfaceev.com"><b>Email support</b><span>support@scarfaceev.com</span></a></div><h3>Report an issue</h3><label><textarea id="support-message" rows="4" style="width:100%;margin-top:6px" placeholder="Describe your issue"></textarea></label><button id="send-support" class="primary" type="button">Send report</button>`);
+ $('send-support').onclick=()=>{if(!$('support-message').value.trim())return report(Error('Enter an issue description.'));$('send-support').textContent='Report sent';$('send-support').disabled=true};
+}
+function openAbout(){
+ modal('About Scarface EV',`<h3>Company overview</h3><p>Scarface EV helps EV users discover and reserve charging stations with a simple, dependable experience.</p><h3>Our mission</h3><p>Making EV charging accessible, transparent and convenient for every customer.</p><h3>Our vision</h3><p>Sustainable electric mobility for cleaner cities and a greener future.</p><h3>What we do</h3><p>EV charging discovery, station booking, live status, payments and customer support.</p><h3>How it works</h3><p>Find a station → Choose an EV and connector → Book a time slot → Charge and pay.</p><h3>Sustainability</h3><p>We support the shift to lower-emission transport by improving access to public charging infrastructure.</p><h3>Contact</h3><p><a href="mailto:hello@scarfaceev.com">hello@scarfaceev.com</a><br><a href="tel:+918000000000">+91 80000 00000</a></p><h3>Privacy policy</h3><p>Customer profile, vehicle and booking data is used to provide charging services and may be managed through Settings.</p><h3>Terms and conditions</h3><p>Station availability and charging service quality may vary by operator. Confirm compatibility and access before travel.</p>`);
+}
+function openWallet(){
+ modal('Wallet',`<h3>Available balance</h3><p style="font-size:34px;color:#075940;margin:4px 0"><b>₹0.00</b></p><p>No wallet transactions yet.</p><button class="primary" type="button" id="add-money">Add money</button><button type="button" id="wallet-history">View transactions</button>`);
+ $('add-money').onclick=()=>report(Error('Wallet top-up will be available when payment integration is enabled.'));
+ $('wallet-history').onclick=()=>navigate('trips');
+}
 function addStation(){
  if(demoMode){report(Error('Local demo preview only. Sign in with a verification code to publish a charger.'));return}
  if(!user)return account();
@@ -573,10 +674,11 @@ function button(parent,label,fn){
 function panels(){
  const visibleStations=isAdminUser()?hosts:hosts.filter(c=>c.owner===user?.uid||(demoMode&&isHostUser()&&c.owner==='demo-host'));
  const requestItems=received.filter(request=>adminRequestFilter==='all'||requestState(request)===adminRequestFilter);
- for(const [id,items] of [['jobs',requests],['incoming',received],['mine',visibleStations]]){
+ const previousBookings=requests.filter(item=>['declined','cancelled','completed'].includes(requestState(item)));
+ for(const [id,items] of [['jobs',requests],['previous-list',previousBookings],['incoming',received],['mine',visibleStations]]){
   const target=$(id);if(!target)continue;
   const visibleItems=id==='incoming'?requestItems:id==='jobs'?bookingsForFilter(items):items;
-  target.textContent=!user?'Sign in to continue.':!visibleItems.length?(id==='incoming'&&adminRequestFilter==='pending'?'No pending requests.':id==='incoming'&&adminRequestFilter==='active'?'No active sessions.':id==='jobs'&&items.length?'No bookings match this filter.':'Nothing here yet.'):'';
+  target.textContent=!user?'Sign in to continue.':!visibleItems.length?(id==='incoming'&&adminRequestFilter==='pending'?'No pending requests.':id==='incoming'&&adminRequestFilter==='active'?'No active sessions.':id==='jobs'&&items.length?'No bookings match this filter.':id==='previous-list'?'No previous bookings yet.':'Nothing here yet.'):'';
   for(const b of visibleItems){
    const card=document.createElement('article');target.append(card);
    if(id==='mine'){
@@ -596,17 +698,15 @@ function panels(){
      const reference=requestReference(b.id);
      const chargerInfo=[c?.chargerId||b.chargerId||b.station,c?.connector||b.connector,c?.location||c?.address].filter(Boolean).join(' · ')||'Charger details unavailable';
      card.innerHTML=`<div class="admin-request-title"><h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(requestState(b))}">${esc(requestState(b)||'Unknown')}</span></div><p class="admin-request-charger"><strong>Charger:</strong> ${esc(chargerInfo)}</p><div class="admin-request-meta"><p><strong>${timeLabel}:</strong> ${esc(requestTime)}</p><p><strong>Duration:</strong> ${esc(duration)}</p><p><strong>Reference:</strong> ${esc(reference)}</p></div><div class="row admin-request-actions"></div>`;
-    }else if(id==='jobs'){
+    }else if(id==='jobs'||id==='previous-list'){
      card.className='booking-card';
      const slot=b.scheduledStartTime||b.requestedSlot||b.slot;
      const chargerInfo=[c?.chargerId||b.chargerId||b.station,c?.connector||b.connector].filter(Boolean).join(' · ');
      card.innerHTML=`<div class="admin-request-title"><h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(requestState(b))}">${esc(requestState(b)||'Unknown')}</span></div><p class="booking-card-charger">${esc(chargerInfo||c?.address||'Charger details unavailable')}</p><div class="booking-card-meta"><p><strong>${slot?'Scheduled':'Submitted'}:</strong> ${esc(displayDateTime(slot||b.created||b.requestedAt))}</p><p><strong>Duration:</strong> ${b.minutes?`${esc(b.minutes)} min`:'Not specified'}</p><p><strong>Reference:</strong> ${esc(requestReference(b.id))}</p></div><div class="row booking-card-actions"></div>`;
-     for(const next of actions(requestState(b),false)){
+     for(const next of id==='jobs'?actions(requestState(b),false):[]){
       const label={cancelled:'Cancel',active:'Start session',completed:'Complete session'}[next];
       if(label&&card.lastElementChild)button(card.lastElementChild,label,()=>change(b,next));
      }
-    }else{
-     card.innerHTML=`<h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(b.state)}">${esc(b.state)}</span><p>${b.minutes} min · ${esc(dateValue(b.created).toLocaleString())} · Ref ${esc(b.id.slice(0,6))}</p><div class="row"></div>`;
     }
     if(id==='incoming')for(const next of actions(requestState(b),true)){
      const label={accepted:'Accept',cancelled:id==='incoming'&&b.state==='pending'?'Decline':'Cancel',active:'Start session',completed:'Complete session'}[next];
@@ -985,7 +1085,7 @@ async function openAuthenticatedApp(){
 }
 async function connect(){
  setupAuthForms();
- if(localPreviewAvailable()){
+ if(localPreviewAvailable()||!apiBase){
   panels();
   return;
  }
