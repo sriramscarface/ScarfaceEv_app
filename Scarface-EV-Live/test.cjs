@@ -2,6 +2,7 @@ const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('nod
 const src=fs.readFileSync(__dirname+'/Mobile/www/app.js','utf8');
 const authHtml=fs.readFileSync(__dirname+'/Mobile/www/index.html','utf8');
 const styleCss=fs.readFileSync(__dirname+'/Mobile/www/style.css','utf8');
+for(const [name,content] of [['app.js',src],['index.html',authHtml],['style.css',styleCss]])assert.doesNotMatch(content,/^(?:<<<<<<<|=======|>>>>>>>|fontsize|main)$/m,`${name} contains unresolved merge text`);
 assert.doesNotMatch(authHtml,/phone-auth|phone-login|otp-login|Login with mobile number/);
 assert.match(authHtml,/ev-login-illustration\.png/);
 assert.match(authHtml,/class="auth-visual"/);
