@@ -16,11 +16,11 @@ const favouritesStorageKey='scarfaceEvFavourites';
 let vehicles=JSON.parse(window.localStorage.getItem(vehicleStorageKey)||'[]');
 let favourites=JSON.parse(window.localStorage.getItem(favouritesStorageKey)||'[]');
 let savedSettings=JSON.parse(window.localStorage.getItem(settingsStorageKey)||'{}');
-if(!savedSettings.theme)savedSettings.theme='dark';
+if(!savedSettings.theme)savedSettings.theme=window.localStorage.getItem('scarfaceTheme')||'light';
 const sessionKey='scarfaceApiSession';
 let sessionToken=window.localStorage.getItem(sessionKey);
 const apiBase=(window.SCARFACE_API_URL||window.localStorage.getItem('scarfaceApiBaseURL')||'').replace(/\/$/,'');
-document.body?.classList?.toggle?.('light-theme',window.localStorage.getItem('scarfaceTheme')==='light');
+document.body?.classList?.toggle?.('light-theme',window.localStorage.getItem('scarfaceTheme')!=='dark');
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function dateValue(value){
  if(value?.toDate)return value.toDate();
@@ -669,7 +669,10 @@ function renderSettings(){
 }
 function applySavedSettings(){
  const prefersDark=window.matchMedia?.('(prefers-color-scheme: dark)').matches||false;
- document.body?.classList?.toggle?.('dark-theme',savedSettings.theme==='dark'||(savedSettings.theme==='system'&&prefersDark));
+ const dark=savedSettings.theme==='dark'||(savedSettings.theme==='system'&&prefersDark);
+ document.body?.classList?.toggle?.('dark-theme',dark);
+ document.body?.classList?.toggle?.('light-theme',!dark);
+ window.localStorage.setItem('scarfaceTheme',dark?'dark':'light');
 }
 function openSupport(){
  if(dialog.open)dialog.close();
@@ -1037,7 +1040,10 @@ function openAdminSetting(setting){
 }
 function setAppAppearance(mode){
  if(!['dark','light'].includes(mode))throw Error('Choose dark or light appearance.');
+ savedSettings={...savedSettings,theme:mode};
+ window.localStorage.setItem(settingsStorageKey,JSON.stringify(savedSettings));
  window.localStorage.setItem('scarfaceTheme',mode);
+ document.body?.classList?.toggle?.('dark-theme',mode==='dark');
  document.body?.classList?.toggle?.('light-theme',mode==='light');
  const appearanceValue=$('admin-appearance-value');
  if(appearanceValue)appearanceValue.textContent=mode==='light'?'Light mode':'Dark mode';
