@@ -411,11 +411,22 @@ app.delete('/api/stations/:id', requireDatabase, requireAuth, async (req, res, n
 app.get('/api/bookings', requireDatabase, requireAuth, async (req, res, next) => {
   try {
     const admin = await pool.query("SELECT roles ? 'admin' AS allowed FROM users WHERE id=$1", [req.auth.sub]);
-    const query = admin.rows[0]?.allowed
-      ? 'SELECT * FROM bookings ORDER BY created_at DESC'
+    const isAdmin = Boolean(admin.rows[0]?.allowed);
+    const native = req.query.format === 'native';
+    const query = isAdmin
+      ? native
+        ? 'SELECT * FROM bookings ORDER BY created_at DESC'
+        : `SELECT b.*, u.name AS customer_name, u.email AS customer_email
+           FROM bookings b LEFT JOIN users u ON u.id=b.driver_id ORDER BY b.created_at DESC`
       : 'SELECT * FROM bookings WHERE driver_id=$1 OR host_id=$1 ORDER BY created_at DESC';
-    const { rows } = await pool.query(query, admin.rows[0]?.allowed ? [] : [req.auth.sub]);
-    res.json({ items: rows.map(req.query.format === 'native' ? toNativeBooking : toWebBooking) });
+    const { rows } = await pool.query(query, isAdmin ? [] : [req.auth.sub]);
+    const items = rows.map(row => {
+      const item = native ? toNativeBooking(row) : toWebBooking(row);
+      return isAdmin && !native
+        ? { ...item, customerName: row.customer_name || item.customerName || '', customerEmail: row.customer_email || item.customerEmail || '' }
+        : item;
+    });
+    res.json({ items });
   } catch (error) { next(error); }
 });
 
