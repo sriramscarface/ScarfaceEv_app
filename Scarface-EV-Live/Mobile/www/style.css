@@ -860,7 +860,6 @@ body.dark-theme.customer-mode .page-back:hover{
  body:not(.dark-theme) #admin-sidebar{background:#F7F8F8}
 }
 
- fontsize
 :root{font-family:Inter,"Plus Jakarta Sans",system-ui,sans-serif}
 html,body{min-height:100%;overflow-x:hidden}
 body.dark-theme,body.dark-theme main,body.dark-theme.dashboard-mode main{background:var(--app-bg);color:var(--app-text)}
@@ -1055,4 +1054,3 @@ body.dashboard-mode #admin-sidebar .side-link.on:hover,
 body.dashboard-mode #admin-sidebar .side-logout:hover{
  background:var(--app-green-soft)!important;color:var(--app-green)!important
 }
- main

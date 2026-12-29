@@ -16,7 +16,7 @@ const favouritesStorageKey='scarfaceEvFavourites';
 let vehicles=JSON.parse(window.localStorage.getItem(vehicleStorageKey)||'[]');
 let favourites=JSON.parse(window.localStorage.getItem(favouritesStorageKey)||'[]');
 let savedSettings=JSON.parse(window.localStorage.getItem(settingsStorageKey)||'{}');
-if(!savedSettings.theme)savedSettings.theme=window.localStorage.getItem('scarfaceTheme')||'dark';
+if(!savedSettings.theme)savedSettings.theme=window.localStorage.getItem('scarfaceTheme')||'light';
 const sessionKey='scarfaceApiSession';
 let sessionToken=window.localStorage.getItem(sessionKey);
 const apiBase=(window.SCARFACE_API_URL||window.localStorage.getItem('scarfaceApiBaseURL')||'').replace(/\/$/,'');
@@ -477,31 +477,19 @@ function details(c){
   bookingContent='<p>This is a public directory listing. Verify compatibility, access and operating hours before travelling.</p>';
  }else if(openForBooking(c)){
   bookingContent=`<form id="booking-form">
- fontsize
   <ol class="booking-stepper" aria-label="Booking progress"><li class="on" data-booking-step-indicator="1"><span>01</span>Charging setup</li><li data-booking-step-indicator="2"><span>02</span>Schedule</li></ol>
   <section id="booking-step-one" class="booking-step"><label>Select vehicle<select id="booking-vehicle">${vehicleOptions}</select></label>
   <label>Connector type<select id="booking-connector"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option></select></label>
   <label>Charging type<select id="booking-charge-type"><option>DC fast charging</option><option>AC charging</option></select></label>
   <label>Available capacity<input id="booking-capacity" value="${esc(c.connector?.match(/\d+\s*kW/i)?.[0]||'50 kW')}" readonly></label>
   <p class="field-note">Vehicle and connector preferences are not stored with this booking yet.</p></section>
-  <section id="booking-step-two" class="booking-step" hidden><label>Booking date<input id="booking-date" type="date" required></label>
-  <label>Time slot<select id="booking-time"><option>09:00 - 10:00</option><option>10:00 - 11:00</option><option>14:00 - 15:00</option><option>18:00 - 19:00</option></select></label>
-  <label>Charging duration<select id="duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="120">2 hours</option></select></label>
-  <div class="booking-cost-note"><b>Estimated cost unavailable</b><p>This station has not provided pricing. Payment processing is not available in this app.</p></div></section>
-  <div class="booking-navigation"><button id="booking-back" type="button" hidden>Back</button><button id="booking-next" class="primary" type="button">Continue</button><button id="request" class="primary" type="button" hidden>Submit booking request</button></div></form>`;
-
- <label>Select vehicle<select id="booking-vehicle">${vehicleOptions}</select></label>
- <label>Connector type<select id="booking-connector"><option>CCS2</option><option>Type 2</option><option>CHAdeMO</option></select></label>
- <label>Charging type<select id="booking-charge-type"><option>DC fast charging</option><option>AC charging</option></select></label>
- <label>Available capacity<input id="booking-capacity" value="${esc(c.connector?.match(/\d+\s*kW/i)?.[0]||'50 kW')}" readonly></label>
- <label>Booking date<input id="booking-date" type="date" required></label>
+ <section id="booking-step-two" class="booking-step" hidden><label>Booking date<input id="booking-date" type="date" required></label>
  <label>Start time<input id="booking-time" type="time" step="60" required></label>
  <label>Duration<input id="duration" type="number" min="1" step="1" value="1" required></label>
  <label>Duration unit<select id="duration-unit"><option value="hours" selected>Hours</option><option value="minutes">Minutes</option></select></label>
- <label>Payment method<select id="booking-payment"><option>Wallet</option><option>UPI</option><option>Card</option></select></label>
- <p><b>Estimated cost:</b> <span id="booking-estimate">₹500</span></p>
- <button id="request" class="primary" type="button">Confirm booking</button></form>`;
- main
+ <div class="booking-cost-note"><b>Estimated cost unavailable</b><p>This station has not provided pricing. Payment processing is not available in this app.</p></div>
+ </section>
+ <div class="booking-navigation"><button id="booking-back" type="button" hidden>Back</button><button id="booking-next" class="primary" type="button">Continue</button><button id="request" class="primary" type="button" hidden>Submit booking request</button></div></form>`;
  }
  $('station-detail-title').textContent=c.name;
  $('station-detail-content').innerHTML=`<article class="station-detail-card"><span class="pill">${esc(stationStatus(c))}</span><p>${esc(c.address||'Address unavailable')}<br>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)} · ${km(c).toFixed(1)} km away</p><b>${esc(c.connector||'Connector details pending')}</b><p>${esc(c.info||'Operating hours: 24/7 · Availability updates when connected')}</p>${directions}${bookingContent}</article>`;
@@ -509,7 +497,6 @@ function details(c){
  navigate('station-details');
  const dateInput=$('booking-date');
  if(dateInput){dateInput.min=new Date().toISOString().slice(0,10);dateInput.value=dateInput.min}
- fontsize
  const bookingStepOne=$('booking-step-one');
  const bookingStepTwo=$('booking-step-two');
  $('booking-next')?.addEventListener('click',()=>{
@@ -527,16 +514,6 @@ function details(c){
 
  const durationInput=$('duration');
  const durationUnit=$('duration-unit');
- const updateEstimate=()=>{
-  const minutes=bookingDurationMinutes(durationInput.value,durationUnit.value);
-  $('booking-estimate').textContent=minutes===null?'—':`₹${(minutes/60*500).toFixed(0)}`;
- };
- if(durationInput&&durationUnit){
-  durationInput.oninput=updateEstimate;
-  durationUnit.onchange=updateEstimate;
-  updateEstimate();
- }
- main
  if($('request'))$('request').onclick=run(async()=>{
   const selectedDate=$('booking-date').value;
   const selectedTime=$('booking-time').value;

@@ -93,10 +93,6 @@ const context={document:{body:{classList:{contains:name=>bodyClasses.has(name),t
  return {ok:true,json:async()=>({elements:[{lat:17.385,lon:78.4867,tags:{name:'A'}}]})}
 }};
 vm.runInNewContext(src+'\n'+`(async()=>{
- fontsize
- assert.equal(bodyClasses.has('dark-theme'),true,'the new default appearance is dark');
- assert.equal(bodyClasses.has('light-theme'),false);
-
  assert.equal(bookingDurationMinutes('90','minutes'),90);
  assert.equal(bookingDurationMinutes('2','hours'),120);
  assert.equal(bookingDurationMinutes('1.5','hours'),null);
@@ -105,7 +101,6 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  assert.equal(formatBookingDuration(120),'2 hours');
  assert.equal(bodyClasses.has('light-theme'),true,'the new default appearance is light');
  assert.equal(bodyClasses.has('dark-theme'),false);
- main
  setAppAppearance('dark');
  assert.equal(bodyClasses.has('dark-theme'),true);
  assert.equal(bodyClasses.has('light-theme'),false);
