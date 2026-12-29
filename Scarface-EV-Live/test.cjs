@@ -31,23 +31,49 @@ assert.match(authHtml,/id="charger-count"/);
 assert.match(authHtml,/id="admin-station-search"/);
 assert.match(authHtml,/id="admin-profile-image"/);
 assert.match(authHtml,/id="admin-invite-form"/);
+assert.doesNotMatch(authHtml,/data-admin-page="accounts"/);
+assert.match(authHtml,/id="admin-profile-section"[\s\S]*?id="admin-accounts-section"[\s\S]*?id="admin-account-list"/);
+assert.doesNotMatch(src,/accounts:'admin-accounts-section'|pageName==='accounts'/);
+assert.match(src,/if\(pageName==='profile'\)\{[\s\S]*?loadAdminAccounts\(\)\.catch\(report\)/);
 assert.match(authHtml,/class="admin-summary-card" data-admin-page="stations"/);
 assert.match(authHtml,/id="admin-back-button"/);
+assert.match(authHtml,/id="admin-back-button"[^>]*aria-label="Go back"[^>]*><\/button>/);
+assert.match(authHtml,/id="admin-station-detail-back"[^>]*aria-label="Back to stations"[^>]*><\/button>/);
 assert.match(authHtml,/id="admin-station-detail-back"/);
 assert.match(authHtml,/id="admin-station-pending-requests"/);
 assert.match(authHtml,/id="admin-station-active-requests"/);
 assert.match(authHtml,/id="admin-station-previous-requests"/);
 assert.match(authHtml,/id="admin-request-filters"/);
 for(const filter of ['all','upcoming','active','completed','cancelled','pending'])assert.match(authHtml,new RegExp(`data-booking-filter="${filter}"`));
-for(const setting of ['account','notifications','appearance','privacy','language','about','logout'])assert.match(authHtml,new RegExp(`data-setting-action="${setting}"`));
-assert.match(authHtml,/class="admin-map-preferences"/);
+for(const setting of ['appearance','privacy','language','about','logout'])assert.match(authHtml,new RegExp(`data-setting-action="${setting}"`));
+assert.doesNotMatch(authHtml,/data-setting-action="(?:account|notifications)"/);
+assert.doesNotMatch(authHtml,/Map preferences|admin-map-preferences|admin-settings-form|admin-default-city|admin-default-radius/);
+assert.doesNotMatch(src,/applyAdminPreferences|scarfaceDefaultSearchCity|scarfaceDefaultSearchRadius|admin-settings-form|admin-default-city|admin-default-radius|admin-settings-status/);
+assert.doesNotMatch(authHtml,/data-setting-action="(?:account|notifications)"/);
+const adminSettingsSection=authHtml.slice(authHtml.indexOf('id="admin-settings-section"'));
+assert.doesNotMatch(adminSettingsSection,/Account Settings|>Notifications</);
+const customerSettingsSection=authHtml.slice(authHtml.indexOf('<section id="settings-page"'),authHtml.indexOf('<section id="host"'));
+assert.doesNotMatch(customerSettingsSection,/Account Settings|>Notifications<|settings-email-alerts|settings-push-alerts|settings-booking-alerts/);
+for(const setting of ['Appearance','Privacy &amp; Security','Language','About','Logout'])assert.ok(customerSettingsSection.includes(setting));
+assert.doesNotMatch(customerSettingsSection,/class="settings-icon">[^<]/);
+assert.doesNotMatch(src,/settings-email-alerts|settings-push-alerts|settings-booking-alerts|settings-email|settings-phone/);
+assert.match(styleCss,/\.settings-icon svg\{[^}]*stroke:currentColor/);
 assert.match(styleCss,/body\.light-theme/);
 assert.match(authHtml,/id="request-page-title"/);
 assert.match(authHtml,/data-request-filter="pending"/);
+assert.match(styleCss,/body\.dashboard-mode #admin-sidebar \.side-link,[\s\S]*?\.side-logout\{background:transparent!important\}/);
+assert.match(styleCss,/body\.dashboard-mode #admin-sidebar \.side-link:hover,[\s\S]*?\.side-logout:hover\{[\s\S]*?background:var\(--app-green-soft\)!important/);
 assert.match(src,/id="booking-date"/);
-assert.match(src,/id="booking-time"/);
+assert.match(src,/id="booking-time" type="time" step="60" required/);
+assert.match(src,/id="duration" type="number" min="1" step="1" value="1" required/);
+assert.match(src,/id="duration-unit"/);
+assert.doesNotMatch(src,/09:00 - 10:00|10:00 - 11:00|14:00 - 15:00|18:00 - 19:00|Charging duration<select/);
 assert.doesNotMatch(authHtml,/admin-account-count-summary|Administrator profile/);
 assert.doesNotMatch(authHtml,/admin-overview-(avatar|name|email)/);
+assert.doesNotMatch(authHtml,/data-(?:admin|customer)-page="profile"/);
+assert.match(authHtml,/class="sidebar-account-actions"[\s\S]*?id="admin-logout"[\s\S]*?id="sidebar-profile-button"/);
+assert.match(src,/\$\('sidebar-profile-button'\)\.onclick=account/);
+assert.match(styleCss,/\.sidebar-profile-button\{[^}]*border-radius:50%/);
 assert.match(src,/querySelectorAll\('\.role-nav button'\)/);
 assert.doesNotMatch(src,/querySelectorAll\('nav button'\)/);
 const requestSection=authHtml.slice(authHtml.indexOf('id="service-requests-section"'),authHtml.indexOf('id="admin-stations-section"'));
@@ -56,7 +82,7 @@ assert.doesNotMatch(requestSection,/admin-account|profile-summary|charger-detail
 for(const [page,label] of [
  ['dashboard','Dashboard'],['requests','Booking Request'],['stations','Nearby Stations'],
  ['previous','Previous bookings'],['about','About Us'],['support','Support'],
- ['settings','Settings'],['profile','Profile']
+ ['settings','Settings']
 ]){
  assert.match(authHtml,new RegExp(`data-customer-page="${page}"[^>]*>[\\s\\S]*?${label}`));
 }
@@ -81,6 +107,12 @@ const context={document:{body:{classList:{contains:name=>bodyClasses.has(name),t
  return {ok:true,json:async()=>({elements:[{lat:17.385,lon:78.4867,tags:{name:'A'}}]})}
 }};
 vm.runInNewContext(src+'\n'+`(async()=>{
+ assert.equal(bookingDurationMinutes('90','minutes'),90);
+ assert.equal(bookingDurationMinutes('2','hours'),120);
+ assert.equal(bookingDurationMinutes('1.5','hours'),null);
+ assert.equal(bookingDurationMinutes('1','days'),null);
+ assert.equal(formatBookingDuration(90),'1 hour 30 min');
+ assert.equal(formatBookingDuration(120),'2 hours');
  assert.equal(bodyClasses.has('light-theme'),true,'the new default appearance is light');
  assert.equal(bodyClasses.has('dark-theme'),false);
  setAppAppearance('dark');
@@ -104,6 +136,7 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  $('email-address').value='sriram@scarfaceev.com';startLocalDashboardPreview();
  assert.equal(demoMode,true);
  assert.equal(page,'host');
+ assert.equal($('admin-back-button').hidden,true,'back control is hidden on the admin dashboard');
  assert.equal($('add').hidden,true,'local demo should not allow publishing');
  $('email-address').value='driver@example.com';startLocalDashboardPreview();
  assert.equal(page,'customer');
@@ -285,6 +318,12 @@ $('radius').value='5';showStations();
  setAppAppearance('dark');
  assert.equal(bodyClasses.has('light-theme'),false);
  user={uid:'admin',roles:['admin']};
+ currentAdminPage='stations';adminPageHistory=['dashboard'];selectedAdminStationId=null;
+ goBackAdminPage();
+ assert.equal(currentAdminPage,'dashboard','admin back returns to the previous page');
+ page='trips';pageHistory=['previous'];
+ goBack();
+ assert.equal(page,'previous','customer back returns to the previous page');
  currentAdminPage='dashboard';adminPageHistory=[];demoMode=true;
  goBackAdminPage();
  assert.equal(testState.reloadCount,1,'back from the dashboard root returns to login');
