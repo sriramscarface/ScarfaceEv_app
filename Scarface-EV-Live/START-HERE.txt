@@ -28,11 +28,12 @@ RUN THE API LOCALLY
 
 DEPLOY TO RENDER
 
-The render.yaml blueprint creates the API service and PostgreSQL database.
-Review the plan and region before provisioning. Set the SMTP values and verify
-ADMIN_EMAILS in the Render dashboard. Do not deploy until the SMTP provider and
-sender domain are configured. After deployment, check /api/health over HTTPS.
-Deployment is not performed by this source tree.
+The repository-root render.yaml blueprint creates the API service and PostgreSQL
+database and serves the browser app from the same origin. Review the plan and
+region before provisioning. Set the SMTP values and verify ADMIN_EMAILS in the
+Render dashboard. Do not deploy until the SMTP provider and sender domain are
+configured. After deployment, check /api/health over HTTPS and use the service
+URL on every browser/device. Deployment is not performed by this source tree.
 
 For native iOS builds, set ScarfaceAPIURL in the app target's Info.plist to the
 deployed HTTPS API base URL and configure an Apple signing team and unique
