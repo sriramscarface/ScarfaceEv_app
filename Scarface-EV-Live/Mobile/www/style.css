@@ -901,6 +901,24 @@ body.dark-theme.customer-mode .page-back:hover{
 .page-heading-row,.settings-page-heading{
  display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px
 }
+body.customer-mode .customer-page-heading,
+body.customer-mode .settings-page-heading{
+ align-items:flex-start;text-align:left
+}
+body.customer-mode .customer-page-heading h1,
+body.customer-mode .settings-page-heading h1{
+ width:100%;text-align:left
+}
+body.customer-mode #explore,
+body.customer-mode #trips,
+body.customer-mode #previous,
+body.customer-mode #profile-page,
+body.customer-mode #about-page,
+body.customer-mode #support-page,
+body.customer-mode #station-detail-page,
+body.customer-mode #settings-page{
+ width:100%;max-width:none;margin:0
+}
 .page-heading-row .page-back,.settings-page-heading .page-back{order:-1}
 @media(max-width:830px){
  body:not(.dark-theme) #app-header{background:#FFFFFFF2;box-shadow:0 4px 18px #1a30300c}
@@ -1151,7 +1169,7 @@ body.customer-search-view .customer-filter-toggle{
  body.admin-mode.dashboard-mode #app-header,
  body.customer-mode.dashboard-mode #app-header{padding-left:12px;padding-right:12px}
  body.admin-mode.dashboard-mode main,
- body.customer-mode.dashboard-mode main{padding-left:13px;padding-right:13px}
+ body.customer-mode.dashboard-mode main{padding-left:12px;padding-right:12px}
 }
 @media(min-width:831px){
  body.admin-mode #admin-sidebar{
