@@ -198,7 +198,6 @@ function showAdminPage(pageName,options={}){
   renderAdminProfile();
   loadAdminAccounts().catch(report);
  }
- if(pageName==='settings')renderAdminSettings();
  $('admin-back-button').hidden=pageName==='dashboard';
 }
 document.querySelectorAll('[data-customer-page]').forEach(button=>{
@@ -1145,19 +1144,8 @@ function renderAdminProfile(){
  $('admin-profile-email').value=user?.email||'';
  $('admin-profile-avatar').src=user?.profileImageURL?`${apiBase}${user.profileImageURL}`:'brand-mark.png';
 }
-function renderAdminSettings(){
- const appearanceValue=$('admin-appearance-value');
- if(appearanceValue)appearanceValue.textContent=document.body?.classList?.contains?.('light-theme')?'Light mode':'Dark mode';
-}
 function openAdminSetting(setting){
  switch(setting){
-  case 'appearance':{
-   const current=document.body?.classList?.contains?.('light-theme')?'light':'dark';
-   modal('Appearance',`<p>Choose how Scarface EV looks on this device.</p><div class="appearance-options"><button type="button" id="appearance-dark" ${current==='dark'?'disabled':''}>Dark mode</button><button type="button" id="appearance-light" ${current==='light'?'disabled':''}>Light mode</button></div>`);
-   $('appearance-dark').onclick=()=>setAppAppearance('dark');
-   $('appearance-light').onclick=()=>setAppAppearance('light');
-   return;
-  }
   case 'privacy':
    modal('Privacy & Security','<p>Sign-in uses an emailed verification code. No password is stored by this app.</p><p>Your registered email is read-only in Profile.</p>');
    return;
@@ -1170,17 +1158,6 @@ function openAdminSetting(setting){
   default:
    throw Error('This settings option is not available.');
  }
-}
-function setAppAppearance(mode){
- if(!['dark','light'].includes(mode))throw Error('Choose dark or light appearance.');
- savedSettings={...savedSettings,theme:mode};
- window.localStorage.setItem(settingsStorageKey,JSON.stringify(savedSettings));
- window.localStorage.setItem('scarfaceTheme',mode);
- document.body?.classList?.toggle?.('dark-theme',mode==='dark');
- document.body?.classList?.toggle?.('light-theme',mode==='light');
- const appearanceValue=$('admin-appearance-value');
- if(appearanceValue)appearanceValue.textContent=mode==='light'?'Light mode':'Dark mode';
- if(dialog?.open)dialog.close();
 }
 function fileAsDataUrl(file){
  return new Promise((resolve,reject)=>{
