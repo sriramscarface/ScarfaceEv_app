@@ -3,10 +3,32 @@ const src=fs.readFileSync(__dirname+'/Mobile/www/app.js','utf8');
 const authHtml=fs.readFileSync(__dirname+'/Mobile/www/index.html','utf8');
 const styleCss=fs.readFileSync(__dirname+'/Mobile/www/style.css','utf8');
 for(const [name,content] of [['app.js',src],['index.html',authHtml],['style.css',styleCss]])assert.doesNotMatch(content,/^(?:<<<<<<<|=======|>>>>>>>|fontsize|main)$/m,`${name} contains unresolved merge text`);
+const exploreStart=authHtml.indexOf('<section id="explore">');
+const mapStart=authHtml.indexOf('id="map"',exploreStart);
+const afterMap=authHtml.slice(authHtml.indexOf('</div>',mapStart)+6,authHtml.indexOf('</section>',mapStart));
+assert.ok(authHtml.indexOf('id="dashboard-search"')>authHtml.indexOf('</header>'),'customer search should sit below the header');
+assert.ok(authHtml.indexOf('id="dashboard-search"')<mapStart,'customer search should sit above the map');
+assert.doesNotMatch(afterMap,/nearby-results|charger-type|id="count"|id="result"|id="stations"/,'the results section below the map should be removed');
+assert.match(styleCss,/body\.customer-search-view #dashboard-search\{display:flex;box-sizing:border-box;flex:1;min-width:0;width:auto/,'the search holder should align with the map width');
+for(const mapType of ['Standard','Satellite','Hybrid','Dark','Minimal','Terrain'])assert.match(src,new RegExp(`'${mapType}':`),`the map should offer ${mapType} view`);
+assert.doesNotMatch(src,/google-maps-control/,'the separate Google Maps button should be removed');
+assert.match(styleCss,/leaflet-control-layers-toggle\{width:30px!important;height:30px!important/,'the map layer button should be compact');
+assert.match(authHtml,/id="customer-filter-toggle"/);
+assert.match(authHtml,/id="charger-type"/);
+assert.match(authHtml,/id="radius"/);
+assert.doesNotMatch(src,/notice'\)\.textContent='Local demo preview only\. Database changes are disabled\./);
 assert.doesNotMatch(authHtml,/phone-auth|phone-login|otp-login|Login with mobile number/);
-assert.match(authHtml,/ev-login-illustration\.png/);
-assert.match(authHtml,/class="auth-visual"/);
+assert.match(styleCss,/#auth-screen\{[^}]*ev-login-illustration\.png/);
+assert.doesNotMatch(authHtml,/auth-visual-copy|Charge confidently\./);
+assert.match(styleCss,/\.auth-shell\{[^}]*justify-content:center/);
+assert.match(styleCss,/#auth-screen \.auth-card\{[^}]*background:rgba\(7,18,11,\.30\);[^}]*backdrop-filter:blur\(8px\)/);
+assert.match(styleCss,/body\.admin-mode,\s*body\.admin-mode button,\s*body\.admin-mode input,\s*body\.admin-mode select,\s*body\.admin-mode textarea\{font-family:"Times New Roman",Times,serif\}/);
+assert.match(styleCss,/body\.admin-mode h1,[\s\S]*?font-size:clamp\(27px,2\.4vw,34px\);font-weight:700/);
+assert.match(styleCss,/body\.admin-mode h2,[\s\S]*?font-size:22px;font-weight:700/);
+assert.match(styleCss,/body\.admin-mode h3,[\s\S]*?font-size:18px;font-weight:700/);
 assert.match(authHtml,/id="charger-details" class="admin-dashboard-stations"/);
+assert.match(authHtml,/data-admin-page="stations">Browse chargers/);
+assert.match(authHtml,/id="charger-count"/);
 assert.match(authHtml,/id="admin-station-search"/);
 assert.match(authHtml,/id="admin-profile-image"/);
 assert.match(authHtml,/id="admin-invite-form"/);
@@ -75,7 +97,7 @@ for(const [page,label] of [
 }
 assert.ok(authHtml.indexOf('class="customer-search"')<authHtml.indexOf('id="map"'),'customer search should appear before the station map');
 const missingElements=new Set(['customer-explore','customer-bookings']);
-const nodes={},get=id=>missingElements.has(id)?null:(nodes[id]??={value:id==='radius'?'5':'',children:[],add(){},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},querySelector(){return get('booking-row')}});
+const nodes={},get=id=>missingElements.has(id)?null:(nodes[id]??={value:id==='radius'?'5':'',hidden:id==='customer-filters',attributes:{},setAttribute(name,value){this.attributes[name]=value},children:[],add(){},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},querySelector(){return get('booking-row')}});
 const testState={fetchCount:0,otpRequests:0,reloadCount:0};
 const storedValues=new Map();
 const bodyClasses=new Set();
@@ -108,6 +130,7 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  setAppAppearance('light');
  assert.equal(bodyClasses.has('dark-theme'),false);
  assert.equal(bodyClasses.has('light-theme'),true);
+ assert.equal($('auth-description').hidden,true,'local demo should hide its explanation text');
  await nearby();
  const foundStation=directory[0];
  $('email-address').validity={valid:true};$('email-address').value='sriram@scarfaceev.com';$('email-address').oninput();
@@ -132,7 +155,7 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  navigate('previous');assert.equal($('previous').hidden,false);
  navigate('customer');assert.equal($('customer').hidden,false);
  assert.equal($('register').hidden,true,'local demo should not allow publishing');
- assert.match($('notice').textContent,/demo preview only/i);
+ assert.equal($('notice').textContent,'','local demo database banner should be hidden');
  addStation();
  assert.match($('notice').textContent,/Local demo preview only/);
  const demoRequest={id:'demo-request-1',station:'demo-station-1',state:'pending'};
@@ -169,6 +192,11 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  assert.equal(bookingsForFilter(customerBookings,'cancelled').length,1,'declined requests appear under cancelled');
  user={uid:'D',emailVerified:false};
  navigate('explore');
+ $('customer-filter-toggle').onclick();
+ assert.equal($('customer-filters').hidden,false,'the filter button opens charger filters');
+ assert.equal($('customer-filter-toggle').attributes['aria-expanded'],'true');
+ $('customer-filter-toggle').onclick();
+ assert.equal($('customer-filters').hidden,true,'the filter button closes charger filters');
  const mapLayers={items:[],clearLayers(){this.items=[]}};
  L={circleMarker:(coords,options)=>({coords,options,addTo(target){if(target.items)target.items.push(this);return this},bindTooltip(){return this},on(){return this},remove(){}}),latLngBounds:points=>points};
  markers=mapLayers;map={setView(){},getZoom(){return 12},fitBounds(bounds){this.bounds=bounds}};
@@ -176,14 +204,21 @@ vm.runInNewContext(src+'\n'+`(async()=>{
   {id:'station000000000001',name:'Far A',address:'',connector:'DC Fast CCS2',lat:18,lon:78,owner:'X',enabled:true,lock:''},
   {id:'station000000000002',name:'Far B',address:'',connector:'CCS2',lat:19,lon:79,owner:'Y',enabled:false,lock:''}
  ];
- directory=[];$('radius').value='1000';hasLocationFix=false;showStations();
+ directory=[];$('filter').value='';$('charger-type').value='';$('radius').value='1000';hasLocationFix=false;showStations();
  assert.equal(mapLayers.items[0].options.fillColor,'#22C55E','available stations use the Nordic green semantic color');
  assert.equal(mapLayers.items[0].options.color,'#885CF6','DC fast stations use the Nordic violet charger-type accent');
  assert.equal(mapLayers.items[1].options.fillColor,'#EF4444','paused stations use the Nordic red semantic color');
  assert.equal(statusClass(stationStatus(hosts[0])),'status-available');
  assert.equal(statusClass(stationStatus(hosts[1])),'status-out-of-order');
+ $('filter').value='far a';showStations();
+ assert.equal(mapLayers.items.length,1,'customer search should filter charger markers on the map');
+ $('filter').value='';$('charger-type').value='dc';showStations();
+ assert.equal(mapLayers.items.length,1,'charger type filters should filter map markers');
+ $('charger-type').value='';showStations();
+$('radius').value='100';showStations();
+ assert.equal(mapLayers.items.length,1,'the distance filter should limit chargers to the selected radius');
 $('radius').value='5';showStations();
- assert.equal(mapLayers.items.length,2,'registered chargers should be marked regardless of radius');
+ assert.equal(mapLayers.items.length,0,'chargers outside the selected radius should not appear on the map');
  fitAllStations();assert.equal(map.bounds.length,2,'map bounds should include every registered charger');
  assert.equal($('gps').textContent,'Stop location tracking');
  testState.locationSuccess({coords:{latitude:17.4,longitude:78.5,accuracy:4}});
@@ -200,17 +235,20 @@ $('radius').value='5';showStations();
  $('gps').onclick();assert.equal(testState.clearedWatch,17);assert.equal($('gps').textContent,'◎ My location');
  user={uid:'admin',roles:['admin']};demoMode=false;
  hosts=[
-  {id:'east',chargerId:'charger-east-1',owner:'owner-a',name:'East Hub',location:'East district',address:'East district',connector:'CCS2',enabled:true},
+  {id:'east',chargerId:'charger-east-1',owner:'owner-a',name:'East Hub',location:'East district',address:'East district',connector:'CCS2',powerKw:60,enabled:true},
   {id:'east-2',chargerId:'charger-east-2',owner:'owner-a',name:'East Hub',location:'East district',address:'East district',connector:'Type 2',enabled:true},
   {id:'west',owner:'owner-b',name:'West Point',location:'West district',address:'West district',connector:'Type 2',enabled:true}
  ];
  $('admin-station-search').value='west';
  renderAdminStations();
- assert.equal($('admin-station-list').children.length,1,'admin station search filters the visible station rows');
+ assert.equal($('admin-station-list').children.length,1,'charger search groups matching chargers under their station');
+ $('admin-station-search').value='60kw';
+ renderAdminStations();
+ assert.equal($('admin-station-list').children.length,1,'admin charger search accepts power ratings without spaces');
  $('admin-station-search').value='no matching station';
  renderAdminStations();
  assert.equal($('admin-station-list').children.length,0);
- assert.match($('admin-station-list').textContent,/No stations match/);
+ assert.match($('admin-station-list').textContent,/No chargers match/);
  showAdminPage('stations');
  assert.equal($('admin-stations-section').hidden,false);
  assert.equal($('admin-dashboard-section').hidden,true);
@@ -223,7 +261,7 @@ $('radius').value='5';showStations();
  goBackAdminPage();
  assert.equal(currentAdminPage,'dashboard');
  received=[
-  {id:'pending-1',station:'east',state:'pending',minutes:30,created:'2026-01-01T10:00:00Z'},
+  {id:'pending-1',station:'east',state:'pending',minutes:30,created:'2026-01-01T10:00:00Z',scheduledStartTime:'2026-01-05T13:00:00Z',customerName:'Ava EV',customerEmail:'ava@example.com'},
   {id:'previous-1',station:'east',state:'completed',minutes:60,created:'2026-01-02T10:00:00Z'},
   {id:'active-2',chargerId:'charger-east-2',state:'active',minutes:30,created:'2026-01-02T11:00:00Z'},
   {id:'other-1',station:'west',state:'pending',minutes:30,created:'2026-01-03T10:00:00Z'}
@@ -231,12 +269,29 @@ $('radius').value='5';showStations();
  setAdminRequestFilter('pending');
  assert.equal($('request-count-badge').textContent,'2 requests');
  assert.equal($('request-page-title').textContent,'Pending requests');
+ setAdminRequestFilter('active');
+ assert.equal($('request-count-badge').textContent,'1 request');
+ assert.equal($('request-page-title').textContent,'Active sessions');
+ assert.equal(bookingsForFilter(received,'active')[0].id,'active-2');
  setAdminRequestFilter('all');
  assert.equal($('request-count-badge').textContent,'4 requests');
  assert.equal($('request-page-title').textContent,'Customer Service Requests');
  const dashboardStations=groupDashboardStations(hosts);
  assert.equal(dashboardStations.length,2,'chargers at one site are grouped beneath one station');
  assert.equal(dashboardStations[0].chargers.length,2,'a station group retains each charger');
+ const singleStationGroups=filterDashboardChargerGroups(hosts.map(charger=>({
+  ...charger,stationGroupId:'one-station',name:'Single Station',location:'Same location'
+ })),'');
+ assert.equal(singleStationGroups.length,1,'one physical station is rendered as one group');
+ assert.equal(singleStationGroups[0].chargers.length,3,'the station group shows all its distinct chargers');
+ const matchingPowerGroup=filterDashboardChargerGroups(hosts,'60kw');
+ assert.equal(matchingPowerGroup.length,1);
+ assert.equal(matchingPowerGroup[0].chargers.length,1,'charger search retains only matching chargers in the station group');
+ assert.equal(normalizeChargerSearch('DC Fast 60 KW'),'dc fast 60kw');
+ assert.equal(chargerPowerLabel({connector:'DC Fast Charger 60 kW CCS 2'}),'60 kW');
+ assert.equal(chargerPowerLabel({powerKw:120,connector:'CCS2'}),'120 kW');
+ assert.equal(chargerTypeSummary({connector:'CCS2',powerKw:60}),'CCS2 · 60 kW');
+ assert.match(stationRequestSummary({state:'active',updated:'2026-01-03T10:00:00Z',minutes:30}),/Active since:/);
  const stationRequests=stationRequestsFor(hosts[0]);
  assert.equal(stationRequests.pending.length,1);
  assert.equal(stationRequests.active.length,0);
@@ -250,14 +305,22 @@ $('radius').value='5';showStations();
  assert.equal($('admin-station-pending-count').textContent,'1');
  assert.equal($('admin-station-active-count').textContent,'0');
  assert.equal($('admin-station-previous-count').textContent,'1');
+ assert.match(stationRequestSummary(received[0]),/Customer: Ava EV · ava@example\.com · 30 min · Customer-selected slot:/);
  renderAdminStationDetails(hosts[1]);
  assert.equal($('admin-station-active-count').textContent,'1');
  showAdminStationList();
  assert.equal($('admin-station-detail').hidden,true);
+ currentAdminPage='dashboard';adminPageHistory=[];
+ openDashboardChargerDetails(hosts[1],'active');
+ assert.equal(currentAdminPage,'stations');
+ assert.equal($('admin-station-detail').hidden,false);
+ assert.equal($('admin-station-detail-name').textContent,'East Hub');
  hosts=[{id:'east',chargerId:'charger-east-1',owner:'owner-a',name:'East Hub',location:'East district',address:'East district',connector:'CCS2',enabled:true}];
- received=[{id:'pending-charger-1',station:'east',state:'pending',minutes:30,created:'2026-01-03T10:00:00Z'}];
+ received=[{id:'pending-charger-1',station:'east',state:'pending',minutes:30,created:'2026-01-03T10:00:00Z',scheduledStartTime:'2026-01-05T13:00:00Z',customerName:'Ava EV',customerEmail:'ava@example.com'}];
  user={uid:'outsider',roles:['driver']};$('incoming').children=[];setAdminRequestFilter('pending');
  assert.match($('incoming').children[0].innerHTML,/charger-east-1 · CCS2 · East district/,'pending request cards identify the charger, connector, and location');
+ assert.match($('incoming').children[0].innerHTML,/Customer:.*Ava EV.*ava@example\.com/,'admin request cards identify the customer');
+ assert.match($('incoming').children[0].innerHTML,/Customer-selected slot:/,'admin request cards show the time selected by the customer');
  setAppAppearance('light');
  assert.equal(storedValues.get('scarfaceTheme'),'light');
  assert.equal(bodyClasses.has('light-theme'),true);
