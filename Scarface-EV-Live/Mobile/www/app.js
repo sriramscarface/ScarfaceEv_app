@@ -1022,10 +1022,9 @@ function panels(){
      const timeLabel=slot?'Customer-selected slot':active?'Active since':'Submitted';
      const requestTime=displayDateTime(slot||(active?(b.startedAt||b.sessionStartedAt||b.activeAt||b.updated||b.created||b.requestedAt):(b.created||b.requestedAt)));
      const duration=b.minutes?formatBookingDuration(b.minutes):'Duration unavailable';
-     const reference=requestReference(b.id);
      const customer=requestCustomerDetails(b);
      const chargerInfo=[c?.chargerId||b.chargerId||b.station,c?.connector||b.connector,c?.location||c?.address].filter(Boolean).join(' · ')||'Charger details unavailable';
-     card.innerHTML=`<div class="admin-request-title"><h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(requestState(b))}">${esc(requestState(b)||'Unknown')}</span></div><p class="admin-request-charger"><strong>Charger:</strong> ${esc(chargerInfo)}</p><div class="admin-request-meta"><p><strong>Customer:</strong> ${esc(customer)}</p><p><strong>${timeLabel}:</strong> ${esc(requestTime)}</p><p><strong>Duration:</strong> ${esc(duration)}</p><p><strong>Reference:</strong> ${esc(reference)}</p></div><div class="row admin-request-actions"></div>`;
+     card.innerHTML=`<div class="admin-request-title"><h3>${esc(c?.name||'Charging request')}</h3><span class="pill ${statusClass(requestState(b))}">${esc(requestState(b)||'Unknown')}</span></div><p class="admin-request-charger"><strong>Charger:</strong> ${esc(chargerInfo)}</p><div class="admin-request-meta"><p><strong>Customer:</strong> ${esc(customer)}</p><p><strong>${timeLabel}:</strong> ${esc(requestTime)}</p><p><strong>Duration:</strong> ${esc(duration)}</p></div><div class="row admin-request-actions"></div>`;
     }else if(id==='jobs'||id==='previous-list'){
      card.className='booking-card';
      const slot=b.scheduledStartTime||b.requestedSlot||b.slot;
