@@ -33,7 +33,7 @@ assert.match(styleCss,/body\.admin-mode h1,[\s\S]*?font-size:clamp\(27px,2\.4vw,
 assert.match(styleCss,/body\.admin-mode h2,[\s\S]*?font-size:22px;font-weight:700/);
 assert.match(styleCss,/body\.admin-mode h3,[\s\S]*?font-size:18px;font-weight:700/);
 assert.match(authHtml,/id="charger-details" class="admin-dashboard-stations"/);
-assert.match(authHtml,/data-admin-page="stations">Browse chargers/);
+assert.doesNotMatch(authHtml,/Browse chargers/);
 assert.match(authHtml,/id="charger-count"/);
 assert.doesNotMatch(authHtml,/admin-station-search|Search chargers by type/);
 assert.match(authHtml,/id="admin-profile-image"/);
