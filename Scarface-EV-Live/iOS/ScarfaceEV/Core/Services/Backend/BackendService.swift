@@ -16,13 +16,17 @@ final class BackendService {
     static let shared = BackendService()
     private(set) var token: String? = SessionTokenStore.read()
 
-    private var baseURL: URL {
+    private var baseURL: URL? {
         let configured = UserDefaults.standard.string(forKey: "ScarfaceAPIURL")
             ?? Bundle.main.object(forInfoDictionaryKey: "ScarfaceAPIURL") as? String
-            ?? "http://127.0.0.1:5180"
-        guard let url = URL(string: configured), url.scheme != nil, url.host != nil else {
-            return URL(string: "http://127.0.0.1:5180")!
-        }
+        guard let configured, !configured.isEmpty,
+              let url = URL(string: configured),
+              url.scheme == "https",
+              url.host != nil,
+              url.user == nil,
+              url.password == nil,
+              url.query == nil,
+              url.fragment == nil else { return nil }
         return url
     }
 
@@ -45,8 +49,9 @@ final class BackendService {
         SessionTokenStore.write(token)
     }
 
-    func url(for path: String) -> URL {
-        URL(string: path, relativeTo: baseURL)!.absoluteURL
+    func url(for path: String) -> URL? {
+        guard let baseURL else { return nil }
+        return URL(string: path, relativeTo: baseURL)?.absoluteURL
     }
 
     func requestOTP(email: String, name: String) async throws {
@@ -107,8 +112,9 @@ final class BackendService {
             method: "POST",
             body: AvatarBody(contentType: "image/jpeg", data: data.base64EncodedString())
         )
-        guard let imageURL = result.user.profileImageURL else { throw BackendError.invalidResponse }
-        return url(for: imageURL).absoluteString
+        guard let imageURL = result.user.profileImageURL,
+              let absoluteURL = url(for: imageURL) else { throw BackendError.invalidResponse }
+        return absoluteURL.absoluteString
     }
 
     func deleteProfileImage(userId: String) async throws {
@@ -220,7 +226,8 @@ final class BackendService {
         method: String,
         body: Body?
     ) async throws -> Response {
-        var request = URLRequest(url: url(for: path))
+        guard let url = url(for: path) else { throw BackendError.configuration }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
@@ -252,6 +259,7 @@ enum BackendError: Error, LocalizedError {
     case imageEncodingFailed
     case invalidData
     case invalidResponse
+    case configuration
     case server(String)
 
     var errorDescription: String? {
@@ -259,6 +267,7 @@ enum BackendError: Error, LocalizedError {
         case .imageEncodingFailed: "Could not encode the profile image."
         case .invalidData: "The data is missing a required identifier."
         case .invalidResponse: "The server returned an invalid response."
+        case .configuration: "Set ScarfaceAPIURL in the app's Info.plist to the deployed HTTPS API base URL."
         case .server(let message): message
         }
     }

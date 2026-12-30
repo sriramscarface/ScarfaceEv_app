@@ -21,7 +21,6 @@ struct RootView: View {
                 }
             }
             .tint(Constants.Colors.primary)
-            .preferredColorScheme(.dark)
         }
     }
 }

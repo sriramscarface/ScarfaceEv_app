@@ -86,6 +86,43 @@ body.admin-mode .detail-row{border-color:#b9cbbd}
  body.admin-mode .admin-summary article{min-height:96px}
 }
 
+@media(min-width:831px){
+ body.admin-mode #admin-sidebar{
+  transform:translateX(-105%)!important;
+  transition:transform .22s ease;
+ }
+ body.admin-mode.menu-open #admin-sidebar{transform:translateX(0)!important}
+ body.admin-mode #menu-toggle{display:flex!important}
+ body.admin-mode #app-header{
+  width:100%!important;
+  margin-left:0!important;
+  grid-template-columns:52px minmax(0,1fr) auto!important;
+  transition:margin-left .22s ease,width .22s ease;
+ }
+ body.admin-mode main{
+  width:100%!important;
+  margin-left:0!important;
+  transition:margin-left .22s ease,width .22s ease;
+ }
+ body.admin-mode #workspace-nav{
+  width:100%!important;
+  margin-left:0!important;
+  transition:margin-left .22s ease,width .22s ease;
+ }
+ body.admin-mode.menu-open #app-header{
+  width:calc(100% - 300px)!important;
+  margin-left:300px!important;
+ }
+ body.admin-mode.menu-open main{
+  width:calc(100% - 300px)!important;
+  margin-left:300px!important;
+ }
+ body.admin-mode.menu-open #workspace-nav{
+  width:calc(100% - 300px)!important;
+  margin-left:300px!important;
+ }
+}
+
 body.admin-mode{background:#f0f2f9;color:#20283b}
 body.admin-mode #app-header{background:#f8f9fd;border-color:#e0e5f0}
 body.admin-mode main{background:#f0f2f9}
@@ -1090,4 +1127,250 @@ body.customer-search-view .customer-filter-toggle{
  body.customer-mode.dashboard-mode #app-header{padding-left:12px;padding-right:12px}
  body.admin-mode.dashboard-mode main,
  body.customer-mode.dashboard-mode main{padding-left:13px;padding-right:13px}
+}
+@media(min-width:831px){
+ body.admin-mode #admin-sidebar{
+  transform:translateX(-105%)!important;
+  transition:transform .22s ease;
+ }
+ body.admin-mode.menu-open #admin-sidebar{transform:translateX(0)!important}
+ body.admin-mode #menu-toggle{display:flex!important}
+ body.admin-mode #app-header{
+  width:100%!important;
+  margin-left:0!important;
+  grid-template-columns:52px minmax(0,1fr) auto!important;
+  transition:margin-left .22s ease,width .22s ease;
+ }
+ body.admin-mode main{
+  width:100%!important;
+  margin-left:0!important;
+  transition:margin-left .22s ease,width .22s ease;
+ }
+ body.admin-mode #workspace-nav{
+  width:100%!important;
+  margin-left:0!important;
+  transition:margin-left .22s ease,width .22s ease;
+ }
+ body.admin-mode.menu-open #app-header{
+  width:calc(100% - 300px)!important;
+  margin-left:300px!important;
+ }
+ body.admin-mode.menu-open main{
+  width:calc(100% - 300px)!important;
+  margin-left:300px!important;
+ }
+ body.admin-mode.menu-open #workspace-nav{
+  width:calc(100% - 300px)!important;
+  margin-left:300px!important;
+ }
+}
+
+/* Consistent application-wide navigation and typography */
+body,body *{
+ font-family:"Times New Roman",Times,serif!important;
+}
+body h1,
+body h1.app-title,
+body .app-title,
+body .customer-page-heading h1,
+body .settings-page-heading h1,
+body .admin-page-heading h1,
+body #service-requests-section h1,
+body #auth-screen .auth-card h1{
+ font-size:32px!important;
+ line-height:1.25!important;
+ font-weight:700!important;
+ letter-spacing:normal!important;
+}
+body h2,
+body h3,
+body .auth-visual-copy h2,
+body .admin-details-grid h2,
+body .admin-station-detail-section h2{
+ line-height:1.25!important;
+ font-weight:700!important;
+ letter-spacing:normal!important;
+}
+body h2{font-size:24px!important}
+body h3{font-size:20px!important}
+body p,
+body small,
+body footer,
+body label,
+body strong,
+body b,
+body button,
+body input,
+body select,
+body textarea,
+body summary,
+body .settings-copy b,
+body .setting-copy strong,
+body .detail-eyebrow,
+body .admin-eyebrow,
+body .detail-table-head,
+body .detail-row,
+body .sidebar-label,
+body nav button,
+body #customer-bottom-nav button>small{
+ font-size:16px!important;
+ line-height:1.5!important;
+ letter-spacing:normal!important;
+}
+
+#workspace-nav{
+ position:sticky;
+ z-index:1500;
+ top:82px;
+ min-height:58px;
+ width:100%;
+ align-items:center;
+ border-bottom:1px solid #dfe5f0;
+ background:#f8f9fd;
+ padding:7px 4%;
+ box-shadow:0 4px 18px #273c7008;
+}
+.workspace-nav-links{
+ display:flex;
+ width:100%;
+ align-items:center;
+ justify-content:flex-start;
+ gap:6px;
+ flex-wrap:nowrap;
+ overflow-x:auto;
+ scrollbar-width:none;
+}
+.workspace-nav-links::-webkit-scrollbar{display:none}
+.workspace-nav-links button{
+ flex:none;
+ min-height:42px;
+ border:0;
+ border-radius:10px;
+ background:transparent;
+ color:#526174;
+ padding:8px 12px;
+ white-space:nowrap;
+}
+.workspace-nav-links button.on,
+.workspace-nav-links button:hover,
+.workspace-nav-links button:focus-visible{
+ background:#edf1ff;
+ color:#3657b1;
+}
+body.admin-mode #workspace-nav{
+ margin-left:300px;
+ width:calc(100% - 300px);
+ padding-left:5%;
+ padding-right:5%;
+}
+body.customer-mode #workspace-nav{
+ top:72px;
+ background:var(--app-surface);
+ border-color:var(--app-line);
+}
+body.customer-mode .workspace-nav-links button.on,
+body.customer-mode .workspace-nav-links button:hover,
+body.customer-mode .workspace-nav-links button:focus-visible{
+ background:var(--app-green-soft);
+ color:var(--app-green);
+}
+
+.row,
+.admin-page-heading,
+.customer-page-heading,
+.settings-page-heading,
+.page-heading-row,
+.sidebar-account-actions,
+.admin-summary-card,
+.admin-station-card,
+.admin-account-row,
+.profile-grid,
+.settings-list,
+.admin-station-request-grid,
+.booking-navigation{
+ align-items:center;
+}
+.admin-page-heading,
+.customer-page-heading,
+.settings-page-heading,
+.page-heading-row{
+ width:100%;
+}
+form label,
+.auth-card label,
+.admin-profile-form label,
+.admin-invite-form label,
+.customer-filter-panel label,
+.settings-detail label{
+ display:flex;
+ flex-direction:column;
+ align-items:flex-start;
+ width:100%;
+ gap:5px;
+}
+form label input,
+form label select,
+form label textarea,
+.admin-profile-form input,
+.admin-invite-form input,
+.customer-filter-panel select,
+.settings-detail select{
+ width:100%;
+ margin:0;
+}
+.admin-summary,
+.customer-tabs,
+.admin-request-filters,
+.settings-save-row,
+.booking-navigation{
+ width:100%;
+}
+.admin-page,
+.customer-info-page,
+.settings-page-heading,
+.settings-list,
+.customer-page-heading,
+.customer-tabs,
+.booking-card,
+.station-detail-card,
+.profile-grid article{
+ text-align:left;
+}
+
+@media(max-width:830px){
+ #workspace-nav{display:none!important}
+ body h1,
+ body h1.app-title,
+ body .app-title,
+ body .customer-page-heading h1,
+ body .settings-page-heading h1,
+ body .admin-page-heading h1,
+ body #service-requests-section h1,
+ body #auth-screen .auth-card h1{
+  font-size:32px!important;
+ }
+ body h2{font-size:24px!important}
+ body h3{font-size:20px!important}
+ body p,
+ body small,
+ body footer,
+ body label,
+ body button,
+ body input,
+ body select,
+ body textarea,
+ body summary,
+ body nav button{
+  font-size:16px!important;
+ }
+ .row,
+ .admin-page-heading,
+ .customer-page-heading,
+ .settings-page-heading,
+ .page-heading-row{
+  justify-content:flex-start;
+ }
+ .customer-map-controls>*,
+ .admin-request-filters>*,
+ .customer-tabs>*{min-width:0}
 }

@@ -3,6 +3,7 @@ const src=fs.readFileSync(__dirname+'/Mobile/www/app.js','utf8');
 const authHtml=fs.readFileSync(__dirname+'/Mobile/www/index.html','utf8');
 const styleCss=fs.readFileSync(__dirname+'/Mobile/www/style.css','utf8');
 const compactStyleCss=styleCss.replace(/\s+/g,'');
+const previewServer=fs.readFileSync(__dirname+'/Mobile/preview.cjs','utf8');
 for(const [name,content] of [['app.js',src],['index.html',authHtml],['style.css',styleCss]])assert.doesNotMatch(content,/^(?:<<<<<<<|=======|>>>>>>>|fontsize|main)$/m,`${name} contains unresolved merge text`);
 const exploreStart=authHtml.indexOf('<section id="explore">');
 const mapStart=authHtml.indexOf('id="map"',exploreStart);
@@ -30,7 +31,7 @@ assert.match(styleCss,/body\.admin-mode h3,[\s\S]*?font-size:18px;font-weight:70
 assert.match(authHtml,/id="charger-details" class="admin-dashboard-stations"/);
 assert.match(authHtml,/data-admin-page="stations">Browse chargers/);
 assert.match(authHtml,/id="charger-count"/);
-assert.match(authHtml,/id="admin-station-search"/);
+assert.doesNotMatch(authHtml,/admin-station-search|Search chargers by type/);
 assert.match(authHtml,/id="admin-profile-image"/);
 assert.match(authHtml,/id="admin-invite-form"/);
 assert.doesNotMatch(authHtml,/data-admin-page="accounts"/);
@@ -49,21 +50,27 @@ assert.match(authHtml,/id="admin-request-filters"/);
 assert.match(authHtml,/id="customer-bottom-nav"/);
 assert.doesNotMatch(authHtml,/mailto:.*scarfaceev\.com|tel:\+91/);
 for(const filter of ['all','upcoming','active','completed','cancelled','pending'])assert.match(authHtml,new RegExp(`data-booking-filter="${filter}"`));
-for(const setting of ['privacy','language','about','logout'])assert.match(authHtml,new RegExp(`data-setting-action="${setting}"`));
-assert.doesNotMatch(authHtml,/data-setting-action="(?:account|notifications)"/);
-assert.doesNotMatch(authHtml,/data-setting-action="appearance"|admin-appearance-value|<b>Appearance<\/b>|settings-theme/);
+for(const setting of ['privacy','about','logout'])assert.match(authHtml,new RegExp(`data-setting-action="${setting}"`));
+assert.match(src,/window\.SCARFACE_PREVIEW===true/,'the local demo should be explicitly marked by its preview server');
+assert.match(previewServer,/new URL\(req\.url,'http:\/\/localhost'\)\.pathname/,'the preview should serve paths with query strings');
+assert.match(previewServer,/window\.SCARFACE_PREVIEW=true/,'the preview should explicitly mark its demo mode');
+assert.match(src,/else if\(apiConfigurationError\)throw Error/,'an invalid API URL should produce a configuration error');
+assert.match(src,/apiRequest\('\/api\/users\/me',\{method:'DELETE'\}\)/,'account deletion should call the backend endpoint');
+assert.doesNotMatch(authHtml,/data-setting-action="(?:account|notifications|language)"/);
 assert.doesNotMatch(authHtml,/Map preferences|admin-map-preferences|admin-settings-form|admin-default-city|admin-default-radius/);
 assert.doesNotMatch(src,/applyAdminPreferences|scarfaceDefaultSearchCity|scarfaceDefaultSearchRadius|admin-settings-form|admin-default-city|admin-default-radius|admin-settings-status/);
-assert.doesNotMatch(authHtml,/data-setting-action="(?:account|notifications)"/);
+assert.doesNotMatch(authHtml,/data-setting-action="(?:account|notifications|language)"/);
 const adminSettingsSection=authHtml.slice(authHtml.indexOf('id="admin-settings-section"'));
 assert.doesNotMatch(adminSettingsSection,/Account Settings|>Notifications<|Appearance/);
 const customerSettingsSection=authHtml.slice(authHtml.indexOf('<section id="settings-page"'),authHtml.indexOf('<section id="host"'));
 assert.doesNotMatch(customerSettingsSection,/Account Settings|>Notifications<|settings-email-alerts|settings-push-alerts|settings-booking-alerts/);
-assert.doesNotMatch(customerSettingsSection,/Appearance|settings-theme/);
-for(const setting of ['Privacy &amp; Security','Language','About','Logout'])assert.ok(customerSettingsSection.includes(setting));
+for(const setting of ['Appearance','Privacy &amp; Security','About','Logout'])assert.ok(customerSettingsSection.includes(setting));
+assert.doesNotMatch(customerSettingsSection,/Language|biometric/i,'settings should not advertise unsupported translations or biometric login');
 assert.doesNotMatch(customerSettingsSection,/class="settings-icon">[^<]/);
 assert.doesNotMatch(src,/settings-email-alerts|settings-push-alerts|settings-booking-alerts|settings-email|settings-phone/);
-assert.doesNotMatch(src,/setAppAppearance|settings-theme|admin-appearance-value/);
+assert.match(src,/if\(savedSettings\.theme\)\$\('settings-theme'\)\.value/,'saved theme selection is restored');
+assert.match(src,/savedSettings=\{\.\.\.savedSettings,theme:\$\('settings-theme'\)\.value\}/,'theme selection is saved');
+assert.match(src,/applySavedSettings\(\)/,'saved theme is applied to the page');
 assert.match(styleCss,/body\{min-height:100vh;min-height:100dvh\}/,'dashboard pages fill the viewport');
 assert.ok(styleCss.includes('body.dashboard-mode #app-header #account{grid-column:-2 / -1;justify-self:end}'),'the profile control stays in the final header column');
 assert.ok(compactStyleCss.includes('body.admin-mode.dashboard-mode#app-header,body.customer-mode.dashboard-mode#app-header{padding-left:clamp(16px,2.7vw,48px);padding-right:clamp(16px,2.7vw,48px)}'),'admin and customer headers share desktop gutters');
@@ -114,7 +121,7 @@ const nodes={},get=id=>missingElements.has(id)?null:(nodes[id]??={value:id==='ra
 const testState={fetchCount:0,otpRequests:0,reloadCount:0};
 const storedValues=new Map();
 const bodyClasses=new Set();
-const context={document:{body:{classList:{contains:name=>bodyClasses.has(name),toggle(name,enabled){if(enabled)bodyClasses.add(name);else bodyClasses.delete(name)}}},querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{isSecureContext:true,scrollTo(){},location:{origin:'http://localhost:5180',pathname:'/',hostname:'localhost',reload(){testState.reloadCount++}},localStorage:{
+const context={document:{body:{classList:{contains:name=>bodyClasses.has(name),toggle(name,enabled){if(enabled)bodyClasses.add(name);else bodyClasses.delete(name)}}},querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{SCARFACE_PREVIEW:true,isSecureContext:true,scrollTo(){},location:{origin:'http://localhost:5180',pathname:'/',hostname:'localhost',protocol:'http:',reload(){testState.reloadCount++}},localStorage:{
  setItem:(key,value)=>storedValues.set(key,value),getItem:key=>storedValues.get(key)||null,removeItem:key=>storedValues.delete(key)
 }},L:null,storedValues,bodyClasses,navigator:{geolocation:{
  watchPosition(success){testState.locationSuccess=success;return 17},clearWatch(id){testState.clearedWatch=id}
@@ -246,16 +253,8 @@ $('radius').value='5';showStations();
   {id:'east-2',chargerId:'charger-east-2',owner:'owner-a',name:'East Hub',location:'East district',address:'East district',connector:'Type 2',enabled:true},
   {id:'west',owner:'owner-b',name:'West Point',location:'West district',address:'West district',connector:'Type 2',enabled:true}
  ];
- $('admin-station-search').value='west';
  renderAdminStations();
- assert.equal($('admin-station-list').children.length,1,'charger search groups matching chargers under their station');
- $('admin-station-search').value='60kw';
- renderAdminStations();
- assert.equal($('admin-station-list').children.length,1,'admin charger search accepts power ratings without spaces');
- $('admin-station-search').value='no matching station';
- renderAdminStations();
- assert.equal($('admin-station-list').children.length,0);
- assert.match($('admin-station-list').textContent,/No chargers match/);
+ assert.equal($('admin-station-list').children.length,2,'all charger groups remain visible without the search field');
  showAdminPage('stations');
  assert.equal($('admin-stations-section').hidden,false);
  assert.equal($('admin-dashboard-section').hidden,true);
@@ -288,14 +287,11 @@ $('radius').value='5';showStations();
  const dashboardStations=groupDashboardStations(hosts);
  assert.equal(dashboardStations.length,2,'chargers at one site are grouped beneath one station');
  assert.equal(dashboardStations[0].chargers.length,2,'a station group retains each charger');
- const singleStationGroups=filterDashboardChargerGroups(hosts.map(charger=>({
+ const singleStationGroups=groupDashboardStations(hosts.map(charger=>({
   ...charger,stationGroupId:'one-station',name:'Single Station',location:'Same location'
- })),'');
+ })));
  assert.equal(singleStationGroups.length,1,'one physical station is rendered as one group');
  assert.equal(singleStationGroups[0].chargers.length,3,'the station group shows all its distinct chargers');
- const matchingPowerGroup=filterDashboardChargerGroups(hosts,'60kw');
- assert.equal(matchingPowerGroup.length,1);
- assert.equal(matchingPowerGroup[0].chargers.length,1,'charger search retains only matching chargers in the station group');
  assert.equal(normalizeChargerSearch('DC Fast 60 KW'),'dc fast 60kw');
  assert.equal(chargerPowerLabel({connector:'DC Fast Charger 60 kW CCS 2'}),'60 kW');
  assert.equal(chargerPowerLabel({powerKw:120,connector:'CCS2'}),'120 kW');

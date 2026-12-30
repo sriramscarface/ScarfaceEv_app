@@ -19,7 +19,22 @@ let savedSettings=JSON.parse(window.localStorage.getItem(settingsStorageKey)||'{
 if(!savedSettings.theme)savedSettings.theme=window.localStorage.getItem('scarfaceTheme')||'light';
 const sessionKey='scarfaceApiSession';
 let sessionToken=window.localStorage.getItem(sessionKey);
-const apiBase=(window.SCARFACE_API_URL||window.localStorage.getItem('scarfaceApiBaseURL')||'').replace(/\/$/,'');
+const previewMode=window.SCARFACE_PREVIEW===true;
+const apiBaseInput=String(window.SCARFACE_API_URL||window.localStorage.getItem('scarfaceApiBaseURL')||'').trim().replace(/\/+$/,'');
+let apiConfigurationError='';
+let apiBase=window.location.origin;
+if(apiBaseInput){
+ try{
+  const configuredApi=new URL(apiBaseInput);
+  if(!['http:','https:'].includes(configuredApi.protocol)||configuredApi.username||configuredApi.password||configuredApi.search||configuredApi.hash||(window.location.protocol==='https:'&&configuredApi.protocol!=='https:')){
+   throw Error();
+  }
+  apiBase=configuredApi.origin+configuredApi.pathname.replace(/\/+$/,'');
+ }catch{
+  apiConfigurationError='The API URL is invalid. Configure SCARFACE_API_URL with the HTTPS API base URL.';
+ }
+}
+if(apiBase==='null')apiConfigurationError='Open Scarface EV from a secure website URL, not from a local file.';
 const initialPrefersDark=window.matchMedia?.('(prefers-color-scheme: dark)').matches||false;
 const initialDark=savedSettings.theme==='dark'||(savedSettings.theme==='system'&&initialPrefersDark);
 document.body?.classList?.toggle?.('dark-theme',initialDark);
@@ -55,7 +70,6 @@ async function apiRequest(path,options={}){
  if(!response.ok)throw Error(data.error||`Request failed (${response.status}).`);
  return data;
 }
-function localPreviewAvailable(){return ['localhost','127.0.0.1'].includes(window.location.hostname)}
 function isHostEmail(email){return hostEmails.has(String(email||'').trim().toLowerCase())}
 function isHostUser(u=user){return demoMode?isHostEmail(u?.email):Boolean(u?.roles?.includes('host')||u?.roles?.includes('admin'))}
 function isAdminUser(u=user){return demoMode?isHostEmail(u?.email):Boolean(u?.roles?.includes('admin'))}
@@ -124,12 +138,14 @@ function openAdminMenu(){
  $('admin-sidebar').classList?.add?.('open');
  $('menu-overlay').hidden=false;
  $('menu-toggle').setAttribute?.('aria-expanded','true');
+ $('menu-toggle').setAttribute?.('aria-label','Close navigation menu');
  document.body?.classList?.add?.('menu-open');
 }
 function closeAdminMenu(){
  $('admin-sidebar').classList?.remove?.('open');
  $('menu-overlay').hidden=true;
  $('menu-toggle').setAttribute?.('aria-expanded','false');
+ $('menu-toggle').setAttribute?.('aria-label','Open navigation menu');
  document.body?.classList?.remove?.('menu-open');
 }
 $('menu-toggle').onclick=()=>$('admin-sidebar').classList.contains('open')?closeAdminMenu():openAdminMenu();
@@ -137,7 +153,7 @@ $('menu-overlay').onclick=closeAdminMenu;
 document.querySelectorAll('[data-admin-page]').forEach(button=>{
  button.onclick=()=>{
   const pageName=button.dataset.adminPage;
-  document.querySelectorAll('.side-link[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
+  document.querySelectorAll('[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
   closeAdminMenu();
   if(['dashboard','requests','stations','settings','profile'].includes(pageName)){
    if(!isAdminUser()){report(Error('Admin access is required.'));return}
@@ -176,7 +192,7 @@ function showAdminPage(pageName,options={}){
  if(options.remember!==false&&currentAdminPage!==pageName)adminPageHistory.push(currentAdminPage);
  currentAdminPage=pageName;
  for(const [name,id] of Object.entries(sections))$(id).hidden=name!==pageName;
- document.querySelectorAll('.side-link[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
+ document.querySelectorAll('[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
  if(pageName==='stations'){showAdminStationList();renderAdminStations()}
  if(pageName==='profile'){
   renderAdminProfile();
@@ -187,7 +203,7 @@ function showAdminPage(pageName,options={}){
 document.querySelectorAll('[data-customer-page]').forEach(button=>{
  button.onclick=()=>{
   const pageName=button.dataset.customerPage;
-  document.querySelectorAll('[data-customer-page]').forEach(item=>item.classList.toggle('on',item===button));
+  document.querySelectorAll('[data-customer-page]').forEach(item=>item.classList.toggle('on',item===button||item.dataset.customerPage===pageName));
   closeAdminMenu();
   if(pageName==='dashboard')navigate('customer');
   else if(pageName==='stations')navigate('explore');
@@ -213,7 +229,6 @@ function goBackAdminPage(){
 }
 function showAdminStationList(){
  selectedAdminStationId=null;
- $('admin-station-search').hidden=false;
  $('admin-station-list').hidden=false;
  $('admin-station-detail').hidden=true;
  $('admin-back-button').hidden=false;
@@ -645,12 +660,19 @@ function startLocalDashboardPreview(){
  panels();showStations();
 }
 function setupAuthForms(){
- if(localPreviewAvailable()||!apiBase){
+ if(previewMode){
   $('auth-description').hidden=true;
   $('send-link').textContent='Continue to dashboard';
  }
+ if(!previewMode&&apiConfigurationError){
+  $('auth-config-warning').textContent=apiConfigurationError;
+  $('auth-config-warning').hidden=false;
+ }else if(!previewMode&&!window.isSecureContext){
+  $('auth-config-warning').textContent='Sign-in requires HTTPS.';
+  $('auth-config-warning').hidden=false;
+ }
  const updateContinueState=()=>{
-  $('send-link').disabled=!$('email-address').validity.valid;
+  $('send-link').disabled=!$('email-address').validity.valid||(!previewMode&&(!window.isSecureContext||Boolean(apiConfigurationError)));
   $('auth-error').textContent='';
   updateWelcomeHeading();
  };
@@ -660,7 +682,9 @@ function setupAuthForms(){
   const button=$('send-link');
   button.disabled=true;
   try{
-   if(localPreviewAvailable()||!apiBase)startLocalDashboardPreview();
+   if(previewMode)startLocalDashboardPreview();
+   else if(apiConfigurationError)throw Error(apiConfigurationError);
+   else if(!window.isSecureContext)throw Error('Sign-in requires HTTPS.');
    else if(otpRequested)await verifyOtp();
    else await requestOtp();
   }
@@ -755,15 +779,21 @@ function openSettings(){
  navigate('settings');
 }
 function renderSettings(){
- if(savedSettings.language)$('settings-language').value=savedSettings.language;
- $('settings-biometric').checked=Boolean(savedSettings.biometric);
+ if(savedSettings.theme)$('settings-theme').value=savedSettings.theme;
  $('settings-gps-status').textContent=hasLocationFix?'Enabled':'Not enabled';
  $('settings-back').onclick=goBack;
  $('settings-location').onclick=()=>startLocationTracking();
- $('settings-delete-account').onclick=()=>{$('notice').textContent='Account deletion requests must be handled by customer support.'};
+ $('settings-delete-account').onclick=run(async()=>{
+  if(demoMode)throw Error('Account deletion is unavailable in the local preview.');
+  if(!window.confirm('Permanently delete your account, chargers, bookings and credits? This cannot be undone.'))return;
+  await apiRequest('/api/users/me',{method:'DELETE'});
+  window.localStorage.removeItem(sessionKey);
+  sessionToken=null;
+  window.location.reload();
+ });
  $('settings-logout').onclick=()=>$('admin-logout').click();
  $('settings-save').onclick=()=>{
-  savedSettings={...savedSettings,language:$('settings-language').value,biometric:$('settings-biometric').checked};
+  savedSettings={...savedSettings,theme:$('settings-theme').value};
   window.localStorage.setItem(settingsStorageKey,JSON.stringify(savedSettings));
   applySavedSettings();
   $('notice').textContent='Settings saved.';
@@ -897,16 +927,15 @@ function renderAdminStations(){
  const target=$('admin-station-list');
  if(!target)return;
  target.replaceChildren();
- const query=normalizeChargerSearch($('admin-station-search')?.value);
  const availableStations=isAdminUser()?hosts:hosts.filter(station=>station.owner===user?.uid);
  if(selectedAdminStationId){
   const selected=availableStations.find(station=>station.id===selectedAdminStationId);
   if(selected){renderAdminStationDetails(selected);return}
   showAdminStationList();
  }
- const groups=filterDashboardChargerGroups(availableStations,query);
+ const groups=groupDashboardStations(availableStations);
  if(!groups.length){
-  target.textContent=query?'No chargers match your search.':'No chargers registered yet.';
+  target.textContent='No chargers registered yet.';
   return;
  }
  for(const group of groups){
@@ -954,15 +983,6 @@ function groupDashboardStations(chargers){
   group.chargers.push(charger);
  }
  return [...groups.values()];
-}
-function filterDashboardChargerGroups(chargers,query=''){
- return groupDashboardStations(chargers).map(group=>({
-  ...group,
-  chargers:group.chargers.filter(charger=>!query||normalizeChargerSearch([
-   group.name,group.location,charger.name,charger.address,charger.connector,
-   chargerPowerLabel(charger),charger.chargerId,charger.location
-  ].join(' ')).includes(query))
- })).filter(group=>group.chargers.length);
 }
 function renderDashboardStations(chargers){
  const target=$('charger-details');
@@ -1088,7 +1108,6 @@ function renderAdminStationDetails(station){
 }
 function openAdminStationDetails(station){
  selectedAdminStationId=station.id;
- $('admin-station-search').hidden=true;
  $('admin-station-list').hidden=true;
  $('admin-station-detail').hidden=false;
  $('admin-back-button').hidden=true;
@@ -1130,9 +1149,6 @@ function openAdminSetting(setting){
   case 'privacy':
    modal('Privacy & Security','<p>Sign-in uses an emailed verification code. No password is stored by this app.</p><p>Your registered email is read-only in Profile.</p>');
    return;
-  case 'language':
-   modal('Language','<p>English is the current display language. Additional translations are not configured.</p>');
-   return;
   case 'about':
    modal('About Scarface EV','<p>Manage your charging network, chargers, service requests, and active sessions.</p><p>For account or service help, contact your organization administrator.</p>');
    return;
@@ -1152,7 +1168,6 @@ function fileAsDataUrl(file){
  });
 }
 function setupAdminPages(){
- $('admin-station-search').oninput=renderAdminStations;
  $('admin-invite-form').onsubmit=run(async event=>{
   event.preventDefault();
   if(demoMode)throw Error('Admin changes require the live server.');
@@ -1229,7 +1244,11 @@ async function openAuthenticatedApp(){
 async function connect(){
  applySavedSettings();
  setupAuthForms();
- if(localPreviewAvailable()||!apiBase){
+ if(previewMode){
+  panels();
+  return;
+ }
+ if(apiConfigurationError){
   panels();
   return;
  }
@@ -1252,6 +1271,7 @@ async function connect(){
  }
  $('auth-screen').hidden=false;
  document.querySelector('header').hidden=true;
+ if($('workspace-nav'))$('workspace-nav').hidden=true;
  document.querySelector('main').hidden=true;
  panels();
 }

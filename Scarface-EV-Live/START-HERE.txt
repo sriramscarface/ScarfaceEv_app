@@ -9,6 +9,9 @@ LOCAL PREVIEW
 Install Node.js 22 or later. Run node Mobile/preview.cjs from this folder and
 open http://localhost:5180. This serves the browser interface and local demo
 only; sign-in, data writes and PostgreSQL are not available in this preview.
+The Windows/Start-ScarfaceEV.cmd launcher waits for the server before opening
+the browser. A phone can view the demo over trusted Wi-Fi, but HTTP preview
+does not provide phone GPS or real account access; use HTTPS for those features.
 
 RUN THE API LOCALLY
 
@@ -32,8 +35,11 @@ sender domain are configured. After deployment, check /api/health over HTTPS.
 Deployment is not performed by this source tree.
 
 For native iOS builds, set ScarfaceAPIURL in the app target's Info.plist to the
-deployed HTTPS API base URL. For a Capacitor build, set window.SCARFACE_API_URL
-or the scarfaceApiBaseURL localStorage value to that same base URL.
+deployed HTTPS API base URL and configure an Apple signing team and unique
+bundle identifier. The native project supports iOS 17 and later on iPhone and
+iPad. For a Capacitor build, set window.SCARFACE_API_URL or the
+scarfaceApiBaseURL localStorage value to that same base URL. Never use a
+device's localhost/127.0.0.1 address to reach an API on another computer.
 
 EXISTING FIREBASE DATA
 
