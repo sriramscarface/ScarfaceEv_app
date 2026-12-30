@@ -2,6 +2,7 @@ const vm=require('node:vm'),assert=require('node:assert/strict'),fs=require('nod
 const src=fs.readFileSync(__dirname+'/Mobile/www/app.js','utf8');
 const authHtml=fs.readFileSync(__dirname+'/Mobile/www/index.html','utf8');
 const styleCss=fs.readFileSync(__dirname+'/Mobile/www/style.css','utf8');
+const previewServer=fs.readFileSync(__dirname+'/Mobile/preview.cjs','utf8');
 for(const [name,content] of [['app.js',src],['index.html',authHtml],['style.css',styleCss]])assert.doesNotMatch(content,/^(?:<<<<<<<|=======|>>>>>>>|fontsize|main)$/m,`${name} contains unresolved merge text`);
 const exploreStart=authHtml.indexOf('<section id="explore">');
 const mapStart=authHtml.indexOf('id="map"',exploreStart);
@@ -48,16 +49,22 @@ assert.match(authHtml,/id="admin-request-filters"/);
 assert.match(authHtml,/id="customer-bottom-nav"/);
 assert.doesNotMatch(authHtml,/mailto:.*scarfaceev\.com|tel:\+91/);
 for(const filter of ['all','upcoming','active','completed','cancelled','pending'])assert.match(authHtml,new RegExp(`data-booking-filter="${filter}"`));
-for(const setting of ['appearance','privacy','language','about','logout'])assert.match(authHtml,new RegExp(`data-setting-action="${setting}"`));
-assert.doesNotMatch(authHtml,/data-setting-action="(?:account|notifications)"/);
+for(const setting of ['appearance','privacy','about','logout'])assert.match(authHtml,new RegExp(`data-setting-action="${setting}"`));
+assert.match(src,/window\.SCARFACE_PREVIEW===true/,'the local demo should be explicitly marked by its preview server');
+assert.match(previewServer,/new URL\(req\.url,'http:\/\/localhost'\)\.pathname/,'the preview should serve paths with query strings');
+assert.match(previewServer,/window\.SCARFACE_PREVIEW=true/,'the preview should explicitly mark its demo mode');
+assert.match(src,/else if\(apiConfigurationError\)throw Error/,'an invalid API URL should produce a configuration error');
+assert.match(src,/apiRequest\('\/api\/users\/me',\{method:'DELETE'\}\)/,'account deletion should call the backend endpoint');
+assert.doesNotMatch(authHtml,/data-setting-action="(?:account|notifications|language)"/);
 assert.doesNotMatch(authHtml,/Map preferences|admin-map-preferences|admin-settings-form|admin-default-city|admin-default-radius/);
 assert.doesNotMatch(src,/applyAdminPreferences|scarfaceDefaultSearchCity|scarfaceDefaultSearchRadius|admin-settings-form|admin-default-city|admin-default-radius|admin-settings-status/);
-assert.doesNotMatch(authHtml,/data-setting-action="(?:account|notifications)"/);
+assert.doesNotMatch(authHtml,/data-setting-action="(?:account|notifications|language)"/);
 const adminSettingsSection=authHtml.slice(authHtml.indexOf('id="admin-settings-section"'));
 assert.doesNotMatch(adminSettingsSection,/Account Settings|>Notifications</);
 const customerSettingsSection=authHtml.slice(authHtml.indexOf('<section id="settings-page"'),authHtml.indexOf('<section id="host"'));
 assert.doesNotMatch(customerSettingsSection,/Account Settings|>Notifications<|settings-email-alerts|settings-push-alerts|settings-booking-alerts/);
-for(const setting of ['Appearance','Privacy &amp; Security','Language','About','Logout'])assert.ok(customerSettingsSection.includes(setting));
+for(const setting of ['Appearance','Privacy &amp; Security','About','Logout'])assert.ok(customerSettingsSection.includes(setting));
+assert.doesNotMatch(customerSettingsSection,/Language|biometric/i,'settings should not advertise unsupported translations or biometric login');
 assert.doesNotMatch(customerSettingsSection,/class="settings-icon">[^<]/);
 assert.doesNotMatch(src,/settings-email-alerts|settings-push-alerts|settings-booking-alerts|settings-email|settings-phone/);
 assert.match(styleCss,/\.settings-icon svg\{[^}]*stroke:currentColor/);
@@ -101,7 +108,7 @@ const nodes={},get=id=>missingElements.has(id)?null:(nodes[id]??={value:id==='ra
 const testState={fetchCount:0,otpRequests:0,reloadCount:0};
 const storedValues=new Map();
 const bodyClasses=new Set();
-const context={document:{body:{classList:{contains:name=>bodyClasses.has(name),toggle(name,enabled){if(enabled)bodyClasses.add(name);else bodyClasses.delete(name)}}},querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{isSecureContext:true,scrollTo(){},location:{origin:'http://localhost:5180',pathname:'/',hostname:'localhost',reload(){testState.reloadCount++}},localStorage:{
+const context={document:{body:{classList:{contains:name=>bodyClasses.has(name),toggle(name,enabled){if(enabled)bodyClasses.add(name);else bodyClasses.delete(name)}}},querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{SCARFACE_PREVIEW:true,isSecureContext:true,scrollTo(){},location:{origin:'http://localhost:5180',pathname:'/',hostname:'localhost',protocol:'http:',reload(){testState.reloadCount++}},localStorage:{
  setItem:(key,value)=>storedValues.set(key,value),getItem:key=>storedValues.get(key)||null,removeItem:key=>storedValues.delete(key)
 }},L:null,storedValues,bodyClasses,navigator:{geolocation:{
  watchPosition(success){testState.locationSuccess=success;return 17},clearWatch(id){testState.clearedWatch=id}

@@ -19,7 +19,22 @@ let savedSettings=JSON.parse(window.localStorage.getItem(settingsStorageKey)||'{
 if(!savedSettings.theme)savedSettings.theme=window.localStorage.getItem('scarfaceTheme')||'light';
 const sessionKey='scarfaceApiSession';
 let sessionToken=window.localStorage.getItem(sessionKey);
-const apiBase=(window.SCARFACE_API_URL||window.localStorage.getItem('scarfaceApiBaseURL')||'').replace(/\/$/,'');
+const previewMode=window.SCARFACE_PREVIEW===true;
+const apiBaseInput=String(window.SCARFACE_API_URL||window.localStorage.getItem('scarfaceApiBaseURL')||'').trim().replace(/\/+$/,'');
+let apiConfigurationError='';
+let apiBase=window.location.origin;
+if(apiBaseInput){
+ try{
+  const configuredApi=new URL(apiBaseInput);
+  if(!['http:','https:'].includes(configuredApi.protocol)||configuredApi.username||configuredApi.password||configuredApi.search||configuredApi.hash||(window.location.protocol==='https:'&&configuredApi.protocol!=='https:')){
+   throw Error();
+  }
+  apiBase=configuredApi.origin+configuredApi.pathname.replace(/\/+$/,'');
+ }catch{
+  apiConfigurationError='The API URL is invalid. Configure SCARFACE_API_URL with the HTTPS API base URL.';
+ }
+}
+if(apiBase==='null')apiConfigurationError='Open Scarface EV from a secure website URL, not from a local file.';
 const initialPrefersDark=window.matchMedia?.('(prefers-color-scheme: dark)').matches||false;
 const initialDark=savedSettings.theme==='dark'||(savedSettings.theme==='system'&&initialPrefersDark);
 document.body?.classList?.toggle?.('dark-theme',initialDark);
@@ -55,7 +70,6 @@ async function apiRequest(path,options={}){
  if(!response.ok)throw Error(data.error||`Request failed (${response.status}).`);
  return data;
 }
-function localPreviewAvailable(){return ['localhost','127.0.0.1'].includes(window.location.hostname)}
 function isHostEmail(email){return hostEmails.has(String(email||'').trim().toLowerCase())}
 function isHostUser(u=user){return demoMode?isHostEmail(u?.email):Boolean(u?.roles?.includes('host')||u?.roles?.includes('admin'))}
 function isAdminUser(u=user){return demoMode?isHostEmail(u?.email):Boolean(u?.roles?.includes('admin'))}
@@ -646,12 +660,19 @@ function startLocalDashboardPreview(){
  panels();showStations();
 }
 function setupAuthForms(){
- if(localPreviewAvailable()||!apiBase){
+ if(previewMode){
   $('auth-description').hidden=true;
   $('send-link').textContent='Continue to dashboard';
  }
+ if(!previewMode&&apiConfigurationError){
+  $('auth-config-warning').textContent=apiConfigurationError;
+  $('auth-config-warning').hidden=false;
+ }else if(!previewMode&&!window.isSecureContext){
+  $('auth-config-warning').textContent='Sign-in requires HTTPS.';
+  $('auth-config-warning').hidden=false;
+ }
  const updateContinueState=()=>{
-  $('send-link').disabled=!$('email-address').validity.valid;
+  $('send-link').disabled=!$('email-address').validity.valid||(!previewMode&&(!window.isSecureContext||Boolean(apiConfigurationError)));
   $('auth-error').textContent='';
   updateWelcomeHeading();
  };
@@ -661,7 +682,9 @@ function setupAuthForms(){
   const button=$('send-link');
   button.disabled=true;
   try{
-   if(localPreviewAvailable()||!apiBase)startLocalDashboardPreview();
+   if(previewMode)startLocalDashboardPreview();
+   else if(apiConfigurationError)throw Error(apiConfigurationError);
+   else if(!window.isSecureContext)throw Error('Sign-in requires HTTPS.');
    else if(otpRequested)await verifyOtp();
    else await requestOtp();
   }
@@ -756,15 +779,21 @@ function openSettings(){
  navigate('settings');
 }
 function renderSettings(){
- ['theme','language'].forEach(key=>{const control=$('settings-'+key);if(control&&savedSettings[key])control.value=savedSettings[key]});
- $('settings-biometric').checked=Boolean(savedSettings.biometric);
+ if(savedSettings.theme)$('settings-theme').value=savedSettings.theme;
  $('settings-gps-status').textContent=hasLocationFix?'Enabled':'Not enabled';
  $('settings-back').onclick=goBack;
  $('settings-location').onclick=()=>startLocationTracking();
- $('settings-delete-account').onclick=()=>{$('notice').textContent='Account deletion requests must be handled by customer support.'};
+ $('settings-delete-account').onclick=run(async()=>{
+  if(demoMode)throw Error('Account deletion is unavailable in the local preview.');
+  if(!window.confirm('Permanently delete your account, chargers, bookings and credits? This cannot be undone.'))return;
+  await apiRequest('/api/users/me',{method:'DELETE'});
+  window.localStorage.removeItem(sessionKey);
+  sessionToken=null;
+  window.location.reload();
+ });
  $('settings-logout').onclick=()=>$('admin-logout').click();
  $('settings-save').onclick=()=>{
-  savedSettings={...savedSettings,theme:$('settings-theme').value,language:$('settings-language').value,biometric:$('settings-biometric').checked};
+  savedSettings={...savedSettings,theme:$('settings-theme').value};
   window.localStorage.setItem(settingsStorageKey,JSON.stringify(savedSettings));
   applySavedSettings();
   $('notice').textContent='Settings saved.';
@@ -1142,9 +1171,6 @@ function openAdminSetting(setting){
   case 'privacy':
    modal('Privacy & Security','<p>Sign-in uses an emailed verification code. No password is stored by this app.</p><p>Your registered email is read-only in Profile.</p>');
    return;
-  case 'language':
-   modal('Language','<p>English is the current display language. Additional translations are not configured.</p>');
-   return;
   case 'about':
    modal('About Scarface EV','<p>Manage your charging network, chargers, service requests, and active sessions.</p><p>For account or service help, contact your organization administrator.</p>');
    return;
@@ -1252,7 +1278,11 @@ async function openAuthenticatedApp(){
 async function connect(){
  applySavedSettings();
  setupAuthForms();
- if(localPreviewAvailable()||!apiBase){
+ if(previewMode){
+  panels();
+  return;
+ }
+ if(apiConfigurationError){
   panels();
   return;
  }

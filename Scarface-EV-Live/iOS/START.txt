@@ -3,9 +3,12 @@ Open ScarfaceEV.xcodeproj on a Mac in Xcode with the iOS SDK configured by the p
 Choose a unique bundle identifier and your own signing team for a device.
 
 The app uses the PostgreSQL-backed REST API in the repository's server folder.
-Set the API's HTTPS base URL in the app target's Info.plist using the
-ScarfaceAPIURL key, or set the ScarfaceAPIURL UserDefaults value during development.
+Set the API's HTTPS base URL in ScarfaceEV/App/Info.plist using the
+ScarfaceAPIURL key. The app does not default to localhost because on a physical
+device localhost refers to that device, not the computer hosting the API.
 The API must be deployed with PostgreSQL and SMTP configured before sign-in works.
 Email verification codes replace Firebase/password authentication.
 
-No server credentials, signing credentials, or compiled app are included.
+The project targets iOS 17 or later and supports iPhone and iPad. Xcode and a
+Mac are required to build, sign, and run the native app. No server credentials,
+signing credentials, or compiled app are included.

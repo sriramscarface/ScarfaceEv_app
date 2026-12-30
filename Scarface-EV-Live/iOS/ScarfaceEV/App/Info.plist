@@ -1,4 +1,5 @@
 {
+	ScarfaceAPIURL = "";
 	"NSLocationWhenInUseUsageDescription" = "We need your location to find nearby EV chargers.";
 	CFBundlePackageType = "$(PRODUCT_BUNDLE_PACKAGE_TYPE)";
 	CFBundleExecutable = "$(EXECUTABLE_NAME)";
@@ -15,7 +16,4 @@
 		UIColorName = "";
 		"UIImageRespectsSafeAreaInsets" = YES;
 	};
-	"UIRequiredDeviceCapabilities" = (
-		armv7,
-	);
 }
