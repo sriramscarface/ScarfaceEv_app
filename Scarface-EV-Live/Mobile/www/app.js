@@ -124,12 +124,14 @@ function openAdminMenu(){
  $('admin-sidebar').classList?.add?.('open');
  $('menu-overlay').hidden=false;
  $('menu-toggle').setAttribute?.('aria-expanded','true');
+ $('menu-toggle').setAttribute?.('aria-label','Close navigation menu');
  document.body?.classList?.add?.('menu-open');
 }
 function closeAdminMenu(){
  $('admin-sidebar').classList?.remove?.('open');
  $('menu-overlay').hidden=true;
  $('menu-toggle').setAttribute?.('aria-expanded','false');
+ $('menu-toggle').setAttribute?.('aria-label','Open navigation menu');
  document.body?.classList?.remove?.('menu-open');
 }
 $('menu-toggle').onclick=()=>$('admin-sidebar').classList.contains('open')?closeAdminMenu():openAdminMenu();
@@ -137,7 +139,7 @@ $('menu-overlay').onclick=closeAdminMenu;
 document.querySelectorAll('[data-admin-page]').forEach(button=>{
  button.onclick=()=>{
   const pageName=button.dataset.adminPage;
-  document.querySelectorAll('.side-link[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
+  document.querySelectorAll('[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
   closeAdminMenu();
   if(['dashboard','requests','stations','settings','profile'].includes(pageName)){
    if(!isAdminUser()){report(Error('Admin access is required.'));return}
@@ -176,7 +178,7 @@ function showAdminPage(pageName,options={}){
  if(options.remember!==false&&currentAdminPage!==pageName)adminPageHistory.push(currentAdminPage);
  currentAdminPage=pageName;
  for(const [name,id] of Object.entries(sections))$(id).hidden=name!==pageName;
- document.querySelectorAll('.side-link[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
+ document.querySelectorAll('[data-admin-page]').forEach(item=>item.classList.toggle('on',item.dataset.adminPage===pageName));
  if(pageName==='stations'){showAdminStationList();renderAdminStations()}
  if(pageName==='profile'){
   renderAdminProfile();
@@ -188,7 +190,7 @@ function showAdminPage(pageName,options={}){
 document.querySelectorAll('[data-customer-page]').forEach(button=>{
  button.onclick=()=>{
   const pageName=button.dataset.customerPage;
-  document.querySelectorAll('[data-customer-page]').forEach(item=>item.classList.toggle('on',item===button));
+  document.querySelectorAll('[data-customer-page]').forEach(item=>item.classList.toggle('on',item===button||item.dataset.customerPage===pageName));
   closeAdminMenu();
   if(pageName==='dashboard')navigate('customer');
   else if(pageName==='stations')navigate('explore');
@@ -214,7 +216,6 @@ function goBackAdminPage(){
 }
 function showAdminStationList(){
  selectedAdminStationId=null;
- $('admin-station-search').hidden=false;
  $('admin-station-list').hidden=false;
  $('admin-station-detail').hidden=true;
  $('admin-back-button').hidden=false;
@@ -898,16 +899,15 @@ function renderAdminStations(){
  const target=$('admin-station-list');
  if(!target)return;
  target.replaceChildren();
- const query=normalizeChargerSearch($('admin-station-search')?.value);
  const availableStations=isAdminUser()?hosts:hosts.filter(station=>station.owner===user?.uid);
  if(selectedAdminStationId){
   const selected=availableStations.find(station=>station.id===selectedAdminStationId);
   if(selected){renderAdminStationDetails(selected);return}
   showAdminStationList();
  }
- const groups=filterDashboardChargerGroups(availableStations,query);
+ const groups=groupDashboardStations(availableStations);
  if(!groups.length){
-  target.textContent=query?'No chargers match your search.':'No chargers registered yet.';
+  target.textContent='No chargers registered yet.';
   return;
  }
  for(const group of groups){
@@ -955,15 +955,6 @@ function groupDashboardStations(chargers){
   group.chargers.push(charger);
  }
  return [...groups.values()];
-}
-function filterDashboardChargerGroups(chargers,query=''){
- return groupDashboardStations(chargers).map(group=>({
-  ...group,
-  chargers:group.chargers.filter(charger=>!query||normalizeChargerSearch([
-   group.name,group.location,charger.name,charger.address,charger.connector,
-   chargerPowerLabel(charger),charger.chargerId,charger.location
-  ].join(' ')).includes(query))
- })).filter(group=>group.chargers.length);
 }
 function renderDashboardStations(chargers){
  const target=$('charger-details');
@@ -1089,7 +1080,6 @@ function renderAdminStationDetails(station){
 }
 function openAdminStationDetails(station){
  selectedAdminStationId=station.id;
- $('admin-station-search').hidden=true;
  $('admin-station-list').hidden=true;
  $('admin-station-detail').hidden=false;
  $('admin-back-button').hidden=true;
@@ -1175,7 +1165,6 @@ function fileAsDataUrl(file){
  });
 }
 function setupAdminPages(){
- $('admin-station-search').oninput=renderAdminStations;
  $('admin-invite-form').onsubmit=run(async event=>{
   event.preventDefault();
   if(demoMode)throw Error('Admin changes require the live server.');
@@ -1275,6 +1264,7 @@ async function connect(){
  }
  $('auth-screen').hidden=false;
  document.querySelector('header').hidden=true;
+ if($('workspace-nav'))$('workspace-nav').hidden=true;
  document.querySelector('main').hidden=true;
  panels();
 }

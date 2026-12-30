@@ -29,7 +29,7 @@ assert.match(styleCss,/body\.admin-mode h3,[\s\S]*?font-size:18px;font-weight:70
 assert.match(authHtml,/id="charger-details" class="admin-dashboard-stations"/);
 assert.match(authHtml,/data-admin-page="stations">Browse chargers/);
 assert.match(authHtml,/id="charger-count"/);
-assert.match(authHtml,/id="admin-station-search"/);
+assert.doesNotMatch(authHtml,/admin-station-search|Search chargers by type/);
 assert.match(authHtml,/id="admin-profile-image"/);
 assert.match(authHtml,/id="admin-invite-form"/);
 assert.doesNotMatch(authHtml,/data-admin-page="accounts"/);
@@ -239,16 +239,8 @@ $('radius').value='5';showStations();
   {id:'east-2',chargerId:'charger-east-2',owner:'owner-a',name:'East Hub',location:'East district',address:'East district',connector:'Type 2',enabled:true},
   {id:'west',owner:'owner-b',name:'West Point',location:'West district',address:'West district',connector:'Type 2',enabled:true}
  ];
- $('admin-station-search').value='west';
  renderAdminStations();
- assert.equal($('admin-station-list').children.length,1,'charger search groups matching chargers under their station');
- $('admin-station-search').value='60kw';
- renderAdminStations();
- assert.equal($('admin-station-list').children.length,1,'admin charger search accepts power ratings without spaces');
- $('admin-station-search').value='no matching station';
- renderAdminStations();
- assert.equal($('admin-station-list').children.length,0);
- assert.match($('admin-station-list').textContent,/No chargers match/);
+ assert.equal($('admin-station-list').children.length,2,'all charger groups remain visible without the search field');
  showAdminPage('stations');
  assert.equal($('admin-stations-section').hidden,false);
  assert.equal($('admin-dashboard-section').hidden,true);
@@ -279,14 +271,11 @@ $('radius').value='5';showStations();
  const dashboardStations=groupDashboardStations(hosts);
  assert.equal(dashboardStations.length,2,'chargers at one site are grouped beneath one station');
  assert.equal(dashboardStations[0].chargers.length,2,'a station group retains each charger');
- const singleStationGroups=filterDashboardChargerGroups(hosts.map(charger=>({
+ const singleStationGroups=groupDashboardStations(hosts.map(charger=>({
   ...charger,stationGroupId:'one-station',name:'Single Station',location:'Same location'
- })),'');
+ })));
  assert.equal(singleStationGroups.length,1,'one physical station is rendered as one group');
  assert.equal(singleStationGroups[0].chargers.length,3,'the station group shows all its distinct chargers');
- const matchingPowerGroup=filterDashboardChargerGroups(hosts,'60kw');
- assert.equal(matchingPowerGroup.length,1);
- assert.equal(matchingPowerGroup[0].chargers.length,1,'charger search retains only matching chargers in the station group');
  assert.equal(normalizeChargerSearch('DC Fast 60 KW'),'dc fast 60kw');
  assert.equal(chargerPowerLabel({connector:'DC Fast Charger 60 kW CCS 2'}),'60 kW');
  assert.equal(chargerPowerLabel({powerKw:120,connector:'CCS2'}),'120 kW');
