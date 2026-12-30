@@ -1,5 +1,8 @@
 {
   "dependencies": {
     "firebase": "^13.5.1"
+  },
+  "scripts": {
+    "start": "node Scarface-EV-Live/Mobile/preview.cjs"
   }
 }

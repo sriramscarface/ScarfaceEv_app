@@ -500,17 +500,17 @@ body.admin-mode .admin-request-charger strong{color:var(--app-green)}
 .dashboard-session-badge.pending strong{color:var(--app-warning)}
 .dashboard-session-badge.active strong{color:var(--app-green)}
 .dashboard-charger-state{white-space:nowrap}
-.status-available{background:#153322!important;color:#6DFF9C!important}
-.status-in-use{background:#392F18!important;color:#FFD36E!important}
-.status-out-of-order{background:#3C1D1D!important;color:#FF8D8D!important}
+.status-available{background:#DCFCE7!important;color:#16A34A!important}
+.status-in-use{background:#FFEDD5!important;color:#EA580C!important}
+.status-out-of-order{background:#FEE2E2!important;color:#DC2626!important}
 .status-ultra-fast{background:#302047!important;color:#C8A8FF!important}
-.status-reserved{background:#172B3B!important;color:#84C5FF!important}
+.status-reserved{background:#FFEDD5!important;color:#EA580C!important}
 .status-directory{background:#1A3035!important;color:#83D9F4!important}
-body.admin-mode .pill.status-available{background:#153322!important;color:#6DFF9C!important}
-body.admin-mode .pill.status-in-use{background:#392F18!important;color:#FFD36E!important}
-body.admin-mode .pill.status-out-of-order{background:#3C1D1D!important;color:#FF8D8D!important}
+body.admin-mode .pill.status-available{background:#DCFCE7!important;color:#16A34A!important}
+body.admin-mode .pill.status-in-use{background:#FFEDD5!important;color:#EA580C!important}
+body.admin-mode .pill.status-out-of-order{background:#FEE2E2!important;color:#DC2626!important}
 body.admin-mode .pill.status-ultra-fast{background:#302047!important;color:#C8A8FF!important}
-body.admin-mode .pill.status-reserved{background:#172B3B!important;color:#84C5FF!important}
+body.admin-mode .pill.status-reserved{background:#FFEDD5!important;color:#EA580C!important}
 body.admin-mode .pill.status-directory{background:#1A3035!important;color:#83D9F4!important}
 body.light-theme{
  color-scheme:light;
@@ -556,11 +556,11 @@ body.light-theme .admin-settings-list,body.light-theme .admin-setting-row{backgr
 body.light-theme .admin-setting-row:hover,body.admin-mode.light-theme .admin-setting-row:hover{background:var(--app-green-soft);color:var(--app-text)}
 body.admin-mode.light-theme .admin-invite-form input,body.admin-mode.light-theme .admin-profile-form input{background:var(--app-surface-raised);color:var(--app-text)}
 body.admin-mode.light-theme .profile-summary span,body.admin-mode.light-theme .admin-account-info span,body.admin-mode.light-theme .admin-station-request p{color:var(--app-muted)}
-body.light-theme .status-available,body.admin-mode.light-theme .pill.status-available{background:#DCFCE7!important;color:#15803D!important}
-body.light-theme .status-in-use,body.admin-mode.light-theme .pill.status-in-use{background:#FEF3C7!important;color:#B45309!important}
-body.light-theme .status-out-of-order,body.admin-mode.light-theme .pill.status-out-of-order{background:#FEE2E2!important;color:#B91C1C!important}
+body.light-theme .status-available,body.admin-mode.light-theme .pill.status-available{background:#DCFCE7!important;color:#16A34A!important}
+body.light-theme .status-in-use,body.admin-mode.light-theme .pill.status-in-use{background:#FFEDD5!important;color:#EA580C!important}
+body.light-theme .status-out-of-order,body.admin-mode.light-theme .pill.status-out-of-order{background:#FEE2E2!important;color:#DC2626!important}
 body.light-theme .status-ultra-fast,body.admin-mode.light-theme .pill.status-ultra-fast{background:#EDE9FE!important;color:#6D28D9!important}
-body.light-theme .status-reserved,body.admin-mode.light-theme .pill.status-reserved{background:#DBEAFE!important;color:#1D4ED8!important}
+body.light-theme .status-reserved,body.admin-mode.light-theme .pill.status-reserved{background:#FFEDD5!important;color:#EA580C!important}
 body.light-theme .status-directory,body.admin-mode.light-theme .pill.status-directory{background:#E0F2FE!important;color:#0369A1!important}
 @media(max-width:760px){
  #auth-screen{padding:12px}
@@ -856,15 +856,15 @@ body:not(.dark-theme) .settings-copy small,
 body:not(.dark-theme) .settings-page-heading p:last-child,
 body:not(.dark-theme) .settings-intro{color:var(--app-muted)}
 body:not(.dark-theme) .status-available,
-body:not(.dark-theme) .pill.status-available{background:#DCFCE7!important;color:#15803D!important}
+body:not(.dark-theme) .pill.status-available{background:#DCFCE7!important;color:#16A34A!important}
 body:not(.dark-theme) .status-in-use,
-body:not(.dark-theme) .pill.status-in-use{background:#FEF3C7!important;color:#B45309!important}
+body:not(.dark-theme) .pill.status-in-use{background:#FFEDD5!important;color:#EA580C!important}
 body:not(.dark-theme) .status-out-of-order,
-body:not(.dark-theme) .pill.status-out-of-order{background:#FEE2E2!important;color:#B91C1C!important}
+body:not(.dark-theme) .pill.status-out-of-order{background:#FEE2E2!important;color:#DC2626!important}
 body:not(.dark-theme) .status-ultra-fast,
 body:not(.dark-theme) .pill.status-ultra-fast{background:#EDE9FE!important;color:#6D28D9!important}
 body:not(.dark-theme) .status-reserved,
-body:not(.dark-theme) .pill.status-reserved{background:#DBEAFE!important;color:#1D4ED8!important}
+body:not(.dark-theme) .pill.status-reserved{background:#FFEDD5!important;color:#EA580C!important}
 body:not(.dark-theme) .status-directory,
 body:not(.dark-theme) .pill.status-directory{background:#E0F2FE!important;color:#0369A1!important}
 .admin-back-button,.page-back{
@@ -1107,29 +1107,6 @@ body.admin-mode .admin-page-heading{margin-bottom:16px}
  .customer-map-controls>*{font-size:14px;padding:8px}
 }
 
-body.admin-mode,
-body.admin-mode button,
-body.admin-mode input,
-body.admin-mode select,
-body.admin-mode textarea{font-family:"Times New Roman",Times,serif}
-body.admin-mode h1,
-body.admin-mode .admin-page-heading h1,
-body.admin-mode #service-requests-section h1,
-body.admin-mode .admin-heading h1{
- font-size:clamp(27px,2.4vw,34px);font-weight:700;line-height:1.2;letter-spacing:normal
-}
-body.admin-mode h2,
-body.admin-mode .admin-section h2,
-body.admin-mode .admin-details-grid h2,
-body.admin-mode .admin-station-detail-section h2,
-body.admin-mode #admin-station-detail h2{
- font-size:22px;font-weight:700;line-height:1.25;letter-spacing:normal
-}
-body.admin-mode h3,
-body.admin-mode .admin-section h3,
-body.admin-mode #incoming .admin-request-title h3{
- font-size:18px;font-weight:700;line-height:1.3;letter-spacing:normal
-}
 body.dashboard-mode #admin-sidebar .side-link,
 body.dashboard-mode #admin-sidebar .side-logout{background:transparent!important}
 body.dashboard-mode #admin-sidebar .side-link:hover,
@@ -1206,59 +1183,6 @@ body.customer-search-view .customer-filter-toggle{
   width:calc(100% - 300px)!important;
   margin-left:300px!important;
  }
-}
-
-/* Consistent application-wide navigation and typography */
-body,body *{
- font-family:"Times New Roman",Times,serif!important;
-}
-body h1,
-body h1.app-title,
-body .app-title,
-body .customer-page-heading h1,
-body .settings-page-heading h1,
-body .admin-page-heading h1,
-body #service-requests-section h1,
-body #auth-screen .auth-card h1{
- font-size:32px!important;
- line-height:1.25!important;
- font-weight:700!important;
- letter-spacing:normal!important;
-}
-body h2,
-body h3,
-body .auth-visual-copy h2,
-body .admin-details-grid h2,
-body .admin-station-detail-section h2{
- line-height:1.25!important;
- font-weight:700!important;
- letter-spacing:normal!important;
-}
-body h2{font-size:24px!important}
-body h3{font-size:20px!important}
-body p,
-body small,
-body footer,
-body label,
-body strong,
-body b,
-body button,
-body input,
-body select,
-body textarea,
-body summary,
-body .settings-copy b,
-body .setting-copy strong,
-body .detail-eyebrow,
-body .admin-eyebrow,
-body .detail-table-head,
-body .detail-row,
-body .sidebar-label,
-body nav button,
-body #customer-bottom-nav button>small{
- font-size:16px!important;
- line-height:1.5!important;
- letter-spacing:normal!important;
 }
 
 #workspace-nav{
@@ -1382,30 +1306,6 @@ form label textarea,
 
 @media(max-width:830px){
  #workspace-nav{display:none!important}
- body h1,
- body h1.app-title,
- body .app-title,
- body .customer-page-heading h1,
- body .settings-page-heading h1,
- body .admin-page-heading h1,
- body #service-requests-section h1,
- body #auth-screen .auth-card h1{
-  font-size:32px!important;
- }
- body h2{font-size:24px!important}
- body h3{font-size:20px!important}
- body p,
- body small,
- body footer,
- body label,
- body button,
- body input,
- body select,
- body textarea,
- body summary,
- body nav button{
-  font-size:16px!important;
- }
  .row,
  .admin-page-heading,
  .customer-page-heading,
@@ -1416,4 +1316,220 @@ form label textarea,
  .customer-map-controls>*,
  .admin-request-filters>*,
  .customer-tabs>*{min-width:0}
+}
+
+:root{
+ --app-font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+ --app-heading:#2563EB;
+ --status-available:#16A34A;
+ --status-available-bg:#DCFCE7;
+ --status-reserved:#EA580C;
+ --status-reserved-bg:#FFEDD5;
+ --status-unavailable:#DC2626;
+ --status-unavailable-bg:#FEE2E2;
+ --dashboard-chargers:#4F46E5;
+ --dashboard-chargers-bg:#E0E7FF;
+ --dashboard-pending:#B45309;
+ --dashboard-pending-bg:#FEF3C7;
+ --dashboard-active:#0F766E;
+ --dashboard-active-bg:#CCFBF1;
+ --space-1:4px;
+ --space-2:8px;
+ --space-3:12px;
+ --space-4:16px;
+ --space-6:24px;
+}
+body.dark-theme{--app-heading:#60A5FA}
+body,body *{font-family:var(--app-font)!important}
+body h1,body.admin-mode h1,body.customer-mode h1,#auth-screen h1{
+ color:var(--app-heading)!important;
+ font-size:22px!important;
+ font-weight:700!important;
+ line-height:1.3!important;
+ letter-spacing:-.02em!important;
+}
+body h2,body.admin-mode h2,body.customer-mode h2{
+ font-size:16px!important;
+ font-weight:600!important;
+ line-height:1.4!important;
+ letter-spacing:normal!important;
+}
+body h3,body.admin-mode h3,body.customer-mode h3{
+ font-size:14px!important;
+ font-weight:500!important;
+ line-height:1.4!important;
+ letter-spacing:normal!important;
+}
+body p,body small,body footer{
+ font-size:12px!important;
+ line-height:1.5!important;
+}
+body label{
+ font-size:14px!important;
+ font-weight:500!important;
+ line-height:1.4!important;
+}
+body button,body .link{
+ min-height:38px;
+ padding:9px 12px;
+ border-radius:8px;
+ font-size:14px!important;
+ font-weight:600!important;
+ line-height:1.25!important;
+ transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+body button:active,body .link:active{transform:translateY(1px)}
+body button:focus-visible,body input:focus-visible,body select:focus-visible,body textarea:focus-visible,body .link:focus-visible{
+ outline:3px solid #2563EB55;
+ outline-offset:2px;
+}
+body nav button,.side-link,.side-logout{font-size:14px!important;font-weight:500!important}
+#auth-screen .auth-card>strong,.dashboard-title strong,#admin-sidebar .sidebar-brand strong{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ font-size:18px!important;
+ font-weight:700!important;
+ line-height:1.25!important;
+ letter-spacing:normal!important;
+}
+#admin-sidebar .sidebar-brand{
+ grid-template-columns:40px minmax(0,1fr);
+ gap:10px;
+ padding:8px 8px 22px;
+}
+#admin-sidebar .sidebar-brand .brand-mark{width:40px;height:40px;border-radius:10px}
+#admin-sidebar .sidebar-brand>div{gap:0}
+#app-header .dashboard-title{min-width:0}
+body:not(.dark-theme) h2,body:not(.dark-theme) h3{color:var(--app-text)}
+body .pill.status-available{
+ background:var(--status-available-bg)!important;
+ color:var(--status-available)!important;
+}
+body .pill.status-reserved{
+ background:var(--status-reserved-bg)!important;
+ color:var(--status-reserved)!important;
+}
+body .pill.status-out-of-order{
+ background:var(--status-unavailable-bg)!important;
+ color:var(--status-unavailable)!important;
+}
+body .pill.status-in-use{
+ background:#FFEDD5!important;
+ color:#EA580C!important;
+}
+body .pill.status-directory{
+ background:#E0F2FE!important;
+ color:#0369A1!important;
+}
+body:not(.dark-theme) .pill.status-available{
+ background:#DCFCE7!important;
+ color:#16A34A!important;
+}
+body:not(.dark-theme) .pill.status-reserved,body:not(.dark-theme) .pill.status-in-use{
+ background:#FFEDD5!important;
+ color:#EA580C!important;
+}
+body:not(.dark-theme) .pill.status-out-of-order{
+ background:#FEE2E2!important;
+ color:#DC2626!important;
+}
+body.dark-theme .pill.status-available{background:#DCFCE7!important;color:#16A34A!important}
+body.dark-theme .pill.status-reserved,body.dark-theme .pill.status-in-use{background:#FFEDD5!important;color:#EA580C!important}
+body.dark-theme .pill.status-out-of-order{background:#FEE2E2!important;color:#DC2626!important}
+body.admin-mode.light-theme .pill.status-available,body.customer-mode.light-theme .pill.status-available{
+ background:#DCFCE7!important;color:#16A34A!important
+}
+body.admin-mode.light-theme .pill.status-reserved,body.customer-mode.light-theme .pill.status-reserved,
+body.admin-mode.light-theme .pill.status-in-use,body.customer-mode.light-theme .pill.status-in-use{
+ background:#FFEDD5!important;color:#EA580C!important
+}
+body.admin-mode.light-theme .pill.status-out-of-order,body.customer-mode.light-theme .pill.status-out-of-order{
+ background:#FEE2E2!important;color:#DC2626!important
+}
+body .admin-summary-card,body.admin-mode .admin-summary-card{
+ min-height:96px;
+ padding:16px;
+ border-radius:10px;
+}
+body .summary-icon{width:48px;height:48px;border-radius:12px;font-size:20px}
+body.admin-mode .admin-summary-card.summary-chargers small,
+body.admin-mode .admin-summary-card.summary-chargers .summary-icon{
+ color:var(--dashboard-chargers);
+}
+body.admin-mode .admin-summary-card.summary-chargers .summary-icon{
+ background:var(--dashboard-chargers-bg);
+}
+body.admin-mode .admin-summary-card.summary-pending small,
+body.admin-mode .admin-summary-card.summary-pending .summary-icon{
+ color:var(--dashboard-pending);
+}
+body.admin-mode .admin-summary-card.summary-pending .summary-icon{
+ background:var(--dashboard-pending-bg);
+}
+body.admin-mode .admin-summary-card.summary-active small,
+body.admin-mode .admin-summary-card.summary-active .summary-icon{
+ color:var(--dashboard-active);
+}
+body.admin-mode .admin-summary-card.summary-active .summary-icon{
+ background:var(--dashboard-active-bg);
+}
+body .summary-icon svg{
+ display:block;
+ width:26px;
+ height:26px;
+ fill:none;
+ stroke:currentColor;
+ stroke-width:1.8;
+ stroke-linecap:round;
+ stroke-linejoin:round;
+}
+body.admin-mode .admin-section,body.admin-mode .admin-station-detail-section,
+body.admin-mode .admin-station-list-group,body.admin-mode #incoming article,
+body.admin-mode #mine article,body.customer-mode #jobs article,
+body.customer-mode #previous-list article,body.customer-mode .station-detail-card,
+body .dashboard-station-group,body .booking-card{
+ padding:12px;
+ border-radius:10px;
+ box-shadow:0 3px 12px #14233a0c;
+}
+body.admin-mode .admin-station-card,body.admin-mode .admin-account-row{
+ min-height:0;
+ padding:12px 14px;
+ border-radius:10px;
+}
+body .dashboard-station-heading{padding-bottom:10px}
+body .dashboard-charger-row{gap:12px;padding:10px 0}
+body .dashboard-station-title strong{font-size:14px!important}
+body .dashboard-session-badge{padding:6px 8px;border-radius:8px}
+body .booking-card-meta{gap:8px}
+body .booking-card-meta p{font-size:12px!important}
+body .pill{padding:4px 8px;border-radius:999px;font-size:12px!important;font-weight:600!important}
+body .leaflet-tooltip{font-size:12px!important;border-radius:8px}
+body #map{border-radius:12px}
+body dialog{width:min(460px,calc(100vw - 24px));max-height:88dvh;padding:18px;border-radius:12px}
+body .admin-page-heading,body .customer-page-heading,body .settings-page-heading{gap:12px}
+body .admin-summary{gap:12px;margin-bottom:16px}
+body.admin-mode .admin-details-grid{gap:12px;margin-bottom:12px}
+body .admin-section{margin-bottom:12px}
+body .admin-station-charger-list{gap:8px}
+body .admin-station-request-grid{gap:12px}
+body .profile-grid,body .settings-grid{gap:12px}
+body main{overflow-wrap:anywhere}
+@media(max-width:830px){
+ body button,body .link{min-height:44px}
+ body input,body select,body textarea{font-size:16px!important}
+ body .admin-summary-card,body.admin-mode .admin-summary-card{min-height:82px;padding:12px}
+ body .summary-icon{width:40px;height:40px;border-radius:10px}
+ body.customer-mode #customer-bottom-nav{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+ body .dashboard-charger-row{grid-template-columns:minmax(0,1fr);gap:8px}
+ body .dashboard-charger-sessions{width:100%}
+ body .dashboard-charger-state{justify-self:start}
+ body .admin-page-heading,body .customer-page-heading,body .settings-page-heading{min-width:0}
+}
+@media(max-width:380px){
+ body.admin-mode #app-header{grid-template-columns:40px minmax(0,1fr) 40px}
+ body.admin-mode .dashboard-title strong{font-size:18px!important}
+ body.customer-mode #customer-bottom-nav{right:8px;left:8px}
+ body .admin-summary-card{gap:8px}
 }

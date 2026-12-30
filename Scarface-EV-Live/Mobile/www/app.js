@@ -328,12 +328,12 @@ function decode(elements){
  });
 }
 function openForBooking(c){return Boolean(c.id&&c.enabled&&!c.lock&&c.owner!==user?.uid)}
-function stationStatus(c){return !c.id?'Directory only':!c.enabled?'Paused':c.lock?'Reserved':c.owner===user?.uid?'Your charger':'Bookable'}
+function stationStatus(c){return !c.id?'Directory only':c.lock?'Reserved':c.enabled?'Available':'Unavailable'}
 function statusClass(status){
  switch(String(status||'').toLowerCase()){
   case 'available':case 'bookable':case 'your charger':case 'completed':case 'verified':return 'status-available';
   case 'pending':case 'active':case 'in use':case 'invited':return 'status-in-use';
-  case 'paused':case 'out of order':case 'declined':case 'cancelled':return 'status-out-of-order';
+  case 'paused':case 'unavailable':case 'out of order':case 'declined':case 'cancelled':return 'status-out-of-order';
   case 'reserved':case 'accepted':return 'status-reserved';
   case 'directory only':return 'status-directory';
   default:return '';
@@ -481,12 +481,12 @@ function showStations(){
  const term=normalizeChargerSearch($('filter').value);
  const radius=+$('radius').value;
  const chargerType=$('charger-type').value;
- const markerColors={'status-available':'#22C55E','status-in-use':'#F59E0B','status-out-of-order':'#EF4444','status-reserved':'#3B82F6','status-directory':'#38BDF8'};
+ const markerColors={'status-available':'#16A34A','status-in-use':'#EA580C','status-out-of-order':'#DC2626','status-reserved':'#EA580C','status-directory':'#0284C7'};
  const visibleChargers=[...hosts,...directory].filter(charger=>km(charger)<=radius&&matchesChargerSearch(charger,term,chargerType));
  for(const c of visibleChargers){
   const markerClass=stationStatusClass(c);
   const markerBorder=chargerTypeClass(c.connector)?'#885CF6':'#FFFFFF';
-  if(markers)L.circleMarker([c.lat,c.lon],{radius:9,color:markerBorder,weight:2,fillColor:markerColors[markerClass]||'#38BDF8',fillOpacity:1,bubblingMouseEvents:false}).addTo(markers).bindTooltip(esc(c.name)).on('click',()=>details(c));
+  if(markers)L.circleMarker([c.lat,c.lon],{radius:8,color:markerBorder,weight:2,fillColor:markerColors[markerClass]||'#0284C7',fillOpacity:1,bubblingMouseEvents:false}).addTo(markers).bindTooltip(`${esc(c.name)} · ${esc(stationStatus(c))}`).on('click',()=>details(c));
  }
 }
 function fitAllStations(){
@@ -678,7 +678,7 @@ function details(c){
  <div class="booking-navigation"><button id="booking-back" type="button" hidden>Back</button><button id="booking-next" class="primary" type="button">Continue</button><button id="request" class="primary" type="button" hidden>Submit booking request</button></div></form>`;
  }
  $('station-detail-title').textContent=c.name;
- $('station-detail-content').innerHTML=`<article class="station-detail-card"><span class="pill">${esc(stationStatus(c))}</span><p>${esc(c.address||'Address unavailable')}<br>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)} · ${km(c).toFixed(1)} km away</p><b>${esc(chargerTypeSummary(c))}</b><p>${esc(c.info||'Operating hours: 24/7 · Availability updates when connected')}</p>${directions}${bookingContent}</article>`;
+ $('station-detail-content').innerHTML=`<article class="station-detail-card"><span class="pill ${stationStatusClass(c)}">${esc(stationStatus(c))}</span><p>${esc(c.address||'Address unavailable')}<br>${c.lat.toFixed(5)}, ${c.lon.toFixed(5)} · ${km(c).toFixed(1)} km away</p><b>${esc(chargerTypeSummary(c))}</b><p>${esc(c.info||'Operating hours: 24/7 · Availability updates when connected')}</p>${directions}${bookingContent}</article>`;
  $('station-detail-back').onclick=goBack;
  navigate('station-details');
  const dateInput=$('booking-date');
@@ -1008,7 +1008,8 @@ function panels(){
   for(const b of visibleItems){
    const card=document.createElement('article');target.append(card);
    if(id==='mine'){
-    card.innerHTML=`<h3>${esc(b.name)}</h3><p>${esc(b.address)} · ${esc(b.connector)} · ${b.lock?'Reserved':b.enabled?'Open':'Paused'}</p>`;
+    const currentStatus=stationStatus(b);
+    card.innerHTML=`<h3>${esc(b.name)}</h3><p>${esc(b.address)} · ${esc(b.connector)}</p><span class="pill ${statusClass(currentStatus)}">${esc(currentStatus)}</span>`;
     if(!b.lock)button(card,b.enabled?'Pause':'Reopen',()=>{
      if(demoMode)throw Error('Local demo preview only. Sign in with a verification code to change chargers.');
      return apiRequest(`/api/stations/${encodeURIComponent(b.id)}`,{method:'PATCH',body:JSON.stringify({enabled:!b.enabled})});
@@ -1091,7 +1092,7 @@ function renderAdminStations(){
    const chargerName=document.createElement('strong');chargerName.textContent=station.chargerId||'Charger';
    const info=document.createElement('p');info.textContent=chargerTypeSummary(station);
    const state=document.createElement('span');
-   state.textContent=station.lock?'Reserved':station.enabled?'Available':'Paused';
+   state.textContent=stationStatus(station);
    state.className=`pill ${statusClass(state.textContent)}`;
    details.append(chargerName,info);card.append(details,state);
    card.onclick=()=>openAdminStationDetails(station);
@@ -1179,8 +1180,8 @@ function renderDashboardStations(chargers){
     sessionBadges.append(badge);
    }
    const state=document.createElement('span');
-   state.className=`pill dashboard-charger-state ${statusClass(charger.lock?'Reserved':charger.enabled?'Available':'Paused')}`;
-   state.textContent=charger.lock?'Reserved':charger.enabled?'Available':'Paused';
+   state.className=`pill dashboard-charger-state ${statusClass(stationStatus(charger))}`;
+   state.textContent=stationStatus(charger);
    row.append(info,sessionBadges,state);
    chargerList.append(row);
   });
@@ -1222,7 +1223,7 @@ function renderStationRequestList(target,items,emptyMessage){
 }
 function renderAdminStationDetails(station){
  $('admin-station-detail-name').textContent=station.name||'Charging station';
- $('admin-station-detail-state').textContent=station.lock?'Reserved':station.enabled?'Available':'Paused';
+ $('admin-station-detail-state').textContent=stationStatus(station);
  $('admin-station-detail-state').className=`pill ${statusClass($('admin-station-detail-state').textContent)}`;
  const specs=$('admin-station-specs');specs.replaceChildren();
  const rows=[
