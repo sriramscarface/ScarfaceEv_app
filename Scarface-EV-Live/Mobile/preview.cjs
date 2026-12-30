@@ -2,10 +2,14 @@ const http=require('node:http'),os=require('node:os'),fs=require('node:fs'),path
 const types={'/vendor/leaflet.js':'text/javascript','/vendor/leaflet.css':'text/css','/vendor/LICENSE':'text/plain','/index.html':'text/html','/app.js':'text/javascript','/style.css':'text/css','/brand-mark.png':'image/png','/ev-login-illustration.png':'image/png'};
 const port=Number(process.env.PORT)||5180;
 http.createServer((req,res)=>{
- const file=req.url==='/'?'/index.html':req.url;
+ const pathname=new URL(req.url,'http://localhost').pathname;
+ const file=pathname==='/'?'/index.html':pathname;
  if(!Object.hasOwn(types,file)){res.writeHead(404);return res.end()}
  res.writeHead(200,{'Content-Type':types[file]+'; charset=utf-8','Cache-Control':'no-store'})
- res.end(fs.readFileSync(path.join(__dirname,'www',file)))
+ const content=fs.readFileSync(path.join(__dirname,'www',file))
+ res.end(file==='/index.html'
+  ?content.toString('utf8').replace('</head>','<script>window.SCARFACE_PREVIEW=true</script></head>')
+  :content)
 }).listen(port,'0.0.0.0',()=>{
  console.log('Scarface EV | On this PC open http://localhost:'+port)
  console.log('Phone map preview on trusted Wi-Fi only. Use HTTPS hosting for GPS and accounts.')
