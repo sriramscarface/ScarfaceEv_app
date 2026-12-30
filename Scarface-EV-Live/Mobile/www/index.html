@@ -70,9 +70,10 @@
 <section id="explore">
 <div id="customer-search-area" class="customer-search-area">
 <div class="customer-search-row">
-<label id="dashboard-search" class="customer-search"><span aria-hidden="true">⌕</span><input id="filter" type="search" placeholder="Search stations, connector or address" aria-label="Search stations"><button id="search-filter" class="primary" type="button">Search</button></label>
+<label id="dashboard-search" class="customer-search"><span aria-hidden="true">⌕</span><input id="filter" type="search" placeholder="Search areas or charging stations" aria-label="Search areas or charging stations" aria-autocomplete="list" aria-controls="customer-search-results" aria-expanded="false"><button id="search-clear" class="search-clear" type="button" aria-label="Clear search" title="Clear search"><span aria-hidden="true">×</span></button></label>
 <button id="customer-filter-toggle" class="customer-filter-toggle" type="button" aria-label="Show charger filters" aria-expanded="false" aria-controls="customer-filters" title="Filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6.2 7.1v5.3l-3.6 1.8v-7.1z"/></svg></button>
 </div>
+<div id="customer-search-results" class="customer-search-results" role="region" aria-label="Search suggestions" aria-live="polite" hidden></div>
 <div id="customer-filters" class="customer-filter-panel" hidden>
 <label>Charger type<select id="charger-type" aria-label="Charger type"><option value="">All charger types</option><option value="dc">DC fast charging</option><option value="ac">AC charging</option><option value="ccs2">CCS2</option><option value="type2">Type 2</option><option value="chademo">CHAdeMO</option></select></label>
 <label>Distance<select id="radius" aria-label="Search radius"><option value="2">2 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="20">20 km</option><option value="50">50 km</option></select></label>

@@ -16,6 +16,10 @@ for(const mapType of ['Standard','Satellite','Hybrid','Dark','Minimal','Terrain'
 assert.doesNotMatch(src,/google-maps-control/,'the separate Google Maps button should be removed');
 assert.match(styleCss,/leaflet-control-layers-toggle\{width:30px!important;height:30px!important/,'the map layer button should be compact');
 assert.match(authHtml,/id="customer-filter-toggle"/);
+assert.match(authHtml,/id="search-clear"[^>]*aria-label="Clear search"/);
+assert.doesNotMatch(authHtml,/id="search-filter"/);
+assert.match(authHtml,/id="customer-search-results"[^>]*role="region"/);
+assert.match(authHtml,/aria-label="Search areas or charging stations"/);
 assert.match(authHtml,/id="charger-type"/);
 assert.match(authHtml,/id="radius"/);
 assert.doesNotMatch(src,/notice'\)\.textContent='Local demo preview only\. Database changes are disabled\./);
@@ -119,13 +123,15 @@ assert.ok(authHtml.indexOf('class="customer-search"')<authHtml.indexOf('id="map"
 const missingElements=new Set(['customer-explore','customer-bookings']);
 const nodes={},get=id=>missingElements.has(id)?null:(nodes[id]??={value:id==='radius'?'5':'',hidden:id==='customer-filters',attributes:{},setAttribute(name,value){this.attributes[name]=value},children:[],add(){},append(...items){this.children.push(...items)},replaceChildren(){this.children=[]},querySelector(){return get('booking-row')}});
 const testState={fetchCount:0,otpRequests:0,reloadCount:0};
-const storedValues=new Map();
+const storedValues=new Map([['scarfaceApiBaseURL','https://stale.example/api']]);
 const bodyClasses=new Set();
 const context={document:{body:{classList:{contains:name=>bodyClasses.has(name),toggle(name,enabled){if(enabled)bodyClasses.add(name);else bodyClasses.delete(name)}}},querySelector:get,getElementById:get,querySelectorAll:()=>[],createElement:get},window:{SCARFACE_PREVIEW:true,isSecureContext:true,scrollTo(){},location:{origin:'http://localhost:5180',pathname:'/',hostname:'localhost',protocol:'http:',reload(){testState.reloadCount++}},localStorage:{
  setItem:(key,value)=>storedValues.set(key,value),getItem:key=>storedValues.get(key)||null,removeItem:key=>storedValues.delete(key)
 }},L:null,storedValues,bodyClasses,navigator:{geolocation:{
  watchPosition(success){testState.locationSuccess=success;return 17},clearWatch(id){testState.clearedWatch=id}
-}},confirm:()=>true,Option:class{},AbortController,URLSearchParams,setTimeout,clearTimeout,assert,testState,fetch:async(url,opt)=>{
+}},confirm:()=>true,Option:class{},AbortController,URL,URLSearchParams,setTimeout,clearTimeout,assert,testState,fetch:async(url,opt)=>{
+ if(String(url).startsWith('https://photon.komoot.io/api/'))return {ok:true,json:async()=>({features:[{geometry:{coordinates:[78.4867,17.385]},properties:{name:'Banjara Hills',city:'Hyderabad',state:'Telangana',country:'India'}}]})};
+ if(String(url).endsWith('/api/missing'))return {ok:false,status:404,json:async()=>({error:'API route not found.'})};
  if(String(url).includes('/api/auth/request-otp')){
   testState.otpRequests++;
   assert.deepEqual(JSON.parse(opt.body),{email:'driver@example.com',name:'Test Driver'});
@@ -142,11 +148,37 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  assert.equal(bookingDurationMinutes('1','days'),null);
  assert.equal(formatBookingDuration(90),'1 hour 30 min');
  assert.equal(formatBookingDuration(120),'2 hours');
+ assert.equal(apiBase,'http://localhost:5180','browser API resolution ignores stale per-device overrides');
+ assert.equal(normalizeApiBase('https://api.example.com/api/','https:'),'https://api.example.com','API base URLs may include a trailing /api');
+ await assert.rejects(apiRequest('/api/missing'),error=>error.message.includes('http://localhost:5180/api/missing'));
  assert.equal(bodyClasses.has('light-theme'),true,'the new default appearance is light');
  assert.equal(bodyClasses.has('dark-theme'),false);
  assert.equal($('auth-description').hidden,true,'local demo should hide its explanation text');
+ assert.equal(geocodedSearchResults({features:[{geometry:{coordinates:[78.4867,17.385]},properties:{name:'Banjara Hills',city:'Hyderabad'}}]})[0].kind,'place','area results retain their map coordinates');
+ assert.equal(geocodedSearchResults({features:[{geometry:{coordinates:[78.4867,17.385]},properties:{name:'Central EV',osm_key:'amenity',osm_value:'charging_station'}}]})[0].kind,'charger','charging station results are identified');
  await nearby();
+ await fetchPlaceSuggestions('Banjara Hills');
+ assert.equal(searchResults[0].title,'Banjara Hills','place suggestions are shown in the search results');
+ assert.equal($('customer-search-results').hidden,false);
+ const selectedPlace=searchResults[0];
+ const previousNearby=nearby;
+ let selectedMapView;
+ nearby=async()=>{};
+ map={fitBounds(){},setView(coords,zoom){selectedMapView={coords,zoom}}};
+ selectSearchResult(selectedPlace);
+ assert.equal(centre[0],17.385,'selecting an area recenters the map latitude');
+ assert.equal(centre[1],78.4867,'selecting an area recenters the map longitude');
+ assert.equal(selectedMapView.zoom,13,'selecting an area displays it on the map');
+ nearby=previousNearby;map=undefined;centre=cities.Hyderabad;
  const foundStation=directory[0];
+ const stationSuggestion=localChargerSearchResults(foundStation.name)[0];
+ assert.equal(stationSuggestion.title,foundStation.name,'matching chargers appear as search suggestions');
+ let selectedStationView;
+ map={setView(coords,zoom){selectedStationView={coords,zoom}}};
+ selectSearchResult(stationSuggestion);
+ assert.equal(centre[0],foundStation.lat,'selecting a charger recenters the map');
+ assert.equal(selectedStationView.zoom,16,'selecting a charger zooms in to its location');
+ map=undefined;centre=cities.Hyderabad;
  $('email-address').validity={valid:true};$('email-address').value='sriram@scarfaceev.com';$('email-address').oninput();
  assert.equal($('auth-title').textContent,'Welcome to admin dashboard');
  $('email-address').value='driver@example.com';$('email-address').oninput();
@@ -206,6 +238,9 @@ vm.runInNewContext(src+'\n'+`(async()=>{
  assert.equal(bookingsForFilter(customerBookings,'cancelled').length,1,'declined requests appear under cancelled');
  user={uid:'D',emailVerified:false};
  navigate('explore');
+ $('filter').value='CCS2';
+ $('search-clear').onclick();
+ assert.equal($('filter').value,'','the clear-search button clears the station query');
  $('customer-filter-toggle').onclick();
  assert.equal($('customer-filters').hidden,false,'the filter button opens charger filters');
  assert.equal($('customer-filter-toggle').attributes['aria-expanded'],'true');

@@ -48,3 +48,13 @@ test('health endpoint reports database readiness explicitly', async () => {
   assert.equal(response.status === 200, body.ok === true);
   if (response.status === 503) assert.match(body.error, /PostgreSQL is not configured/);
 });
+
+test('OTP request path is registered and never falls through to the 404 handler', async () => {
+  await ready;
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/auth/request-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({})
+  });
+  assert.notEqual(response.status, 404);
+});

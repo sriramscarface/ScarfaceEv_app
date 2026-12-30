@@ -3,8 +3,9 @@ services:
     name: scarface-ev-api
     runtime: node
     plan: starter
-    buildCommand: cd server && npm install
-    startCommand: cd server && npm start
+    rootDir: Scarface-EV-Live/server
+    buildCommand: npm ci
+    startCommand: npm start
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL

@@ -5,6 +5,7 @@ const hostEmails=new Set(['sriram@scarfaceev.com','hasith@scarfaceev.com','vinay
 let centre=cities.Hyderabad, directory=[],hosts=[],requests=[],received=[],markers,map,locationMarker,currentLocation,controller;
 let locationWatchId=null,hasLocationFix=false,hostSnapshotLoaded=false,hostIds=new Set(),mapInitialized=false;
 let manualSearchCentre=false;
+let searchSuggestionTimer=null,searchSuggestionRequest=null,searchResults=[];
 let adminPageHistory=[],currentAdminPage='dashboard',selectedAdminStationId=null,adminRequestFilter='all';
 let user,page='explore',pollTimer,otpRequested=false;
 let demoMode=false;
@@ -20,16 +21,13 @@ if(!savedSettings.theme)savedSettings.theme=window.localStorage.getItem('scarfac
 const sessionKey='scarfaceApiSession';
 let sessionToken=window.localStorage.getItem(sessionKey);
 const previewMode=window.SCARFACE_PREVIEW===true;
-const apiBaseInput=String(window.SCARFACE_API_URL||window.localStorage.getItem('scarfaceApiBaseURL')||'').trim().replace(/\/+$/,'');
+const nativeWebView=Boolean(window.Capacitor?.isNativePlatform?.())||['capacitor:','ionic:'].includes(window.location.protocol);
+const apiBaseInput=String(window.SCARFACE_API_URL||(nativeWebView?window.localStorage.getItem('scarfaceApiBaseURL'):'')||'').trim().replace(/\/+$/,'');
 let apiConfigurationError='';
 let apiBase=window.location.origin;
 if(apiBaseInput){
  try{
-  const configuredApi=new URL(apiBaseInput);
-  if(!['http:','https:'].includes(configuredApi.protocol)||configuredApi.username||configuredApi.password||configuredApi.search||configuredApi.hash||(window.location.protocol==='https:'&&configuredApi.protocol!=='https:')){
-   throw Error();
-  }
-  apiBase=configuredApi.origin+configuredApi.pathname.replace(/\/+$/,'');
+  apiBase=normalizeApiBase(apiBaseInput,window.location.protocol);
  }catch{
   apiConfigurationError='The API URL is invalid. Configure SCARFACE_API_URL with the HTTPS API base URL.';
  }
@@ -61,13 +59,25 @@ function requestReference(id){
 function localDateTimeValue(value){
  return new Date(value.getTime()-value.getTimezoneOffset()*60000).toISOString().slice(0,16);
 }
+function normalizeApiBase(value,pageProtocol){
+ const configuredApi=new URL(value);
+ if(!['http:','https:'].includes(configuredApi.protocol)||configuredApi.username||configuredApi.password||
+    configuredApi.search||configuredApi.hash||(pageProtocol==='https:'&&configuredApi.protocol!=='https:')){
+  throw Error('The API URL must be an HTTP(S) base URL without credentials, query or fragment.');
+ }
+ const pathname=configuredApi.pathname.replace(/\/+$/,'').replace(/\/api$/i,'');
+ return configuredApi.origin+pathname;
+}
 async function apiRequest(path,options={}){
  const headers={...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})};
  if(sessionToken)headers.Authorization=`Bearer ${sessionToken}`;
  const response=await fetch(apiBase+path,{...options,headers});
  if(response.status===204)return null;
  const data=await response.json().catch(()=>({}));
- if(!response.ok)throw Error(data.error||`Request failed (${response.status}).`);
+ if(!response.ok){
+  if(response.status===404)throw Error(`API endpoint not found at ${apiBase+path}. Ensure the API service is deployed and SCARFACE_API_URL points to it.`);
+  throw Error(data.error||`Request failed (${response.status}).`);
+ }
  return data;
 }
 function isHostEmail(email){return hostEmails.has(String(email||'').trim().toLowerCase())}
@@ -338,6 +348,122 @@ function matchesChargerSearch(charger,term,chargerType){
  const typeMatches=!chargerType||(chargerType==='dc'?connector.includes('dc')||connector.includes('fast'):chargerType==='ac'?connector.includes('ac')||compactConnector.includes('type2'):compactConnector.includes(chargerType));
  return text.includes(term)&&typeMatches;
 }
+function localChargerSearchResults(query){
+ const term=normalizeChargerSearch(query);
+ const seen=new Set();
+ return [...hosts,...directory].filter(charger=>{
+  const key=String(charger.stationGroupId||charger.id||`${charger.name}|${charger.lat}|${charger.lon}`);
+  if(seen.has(key)||!Number.isFinite(charger.lat)||!Number.isFinite(charger.lon)||!matchesChargerSearch(charger,term,''))return false;
+  seen.add(key);
+  return true;
+ }).map(charger=>({
+  kind:'charger',
+  title:charger.name||'Charging station',
+  detail:[charger.address,charger.connector].filter(Boolean).join(' · ')||'Charger details unavailable',
+  lat:charger.lat,
+  lon:charger.lon,
+  charger
+ }));
+}
+function geocodedSearchResults(data){
+ return (Array.isArray(data?.features)?data.features:[]).flatMap(feature=>{
+  const properties=feature.properties||{},coordinates=feature.geometry?.coordinates||[];
+  const lon=Number(coordinates[0]),lat=Number(coordinates[1]);
+  if(!Number.isFinite(lat)||!Number.isFinite(lon))return [];
+  const title=String(properties.name||properties.city||properties.locality||properties.district||properties.state||properties.country||'Location');
+  const address=[properties.street,properties.housenumber,properties.city,properties.district,properties.state,properties.country]
+   .filter(value=>value&&value!==title).filter((value,index,values)=>values.indexOf(value)===index).join(', ');
+  const isCharger=properties.osm_key==='amenity'&&properties.osm_value==='charging_station';
+  const charger=isCharger?{
+   name:title,address,connector:'Connector unknown',info:'Public directory listing.',lat,lon
+  }:null;
+  return [{kind:isCharger?'charger':'place',title,detail:address||(isCharger?'Charging station':'Area'),lat,lon,charger}];
+ });
+}
+function renderSearchResults(items,message=''){
+ const target=$('customer-search-results');
+ target.replaceChildren();
+ searchResults=items;
+ if(message){
+  const status=document.createElement('p');
+  status.className='customer-search-status';
+  status.setAttribute('role','status');
+  status.textContent=message;
+  target.append(status);
+ }
+ for(const item of items){
+  const option=document.createElement('button');
+  option.type='button';
+  option.className='customer-search-result';
+  const title=document.createElement('strong');
+  title.textContent=item.title;
+  const detail=document.createElement('small');
+  detail.textContent=`${item.kind==='charger'?'Charging station':'Area'}${item.detail?` · ${item.detail}`:''}`;
+  option.append(title,detail);
+  option.onclick=()=>selectSearchResult(item);
+  target.append(option);
+ }
+ target.hidden=!items.length&&!message;
+ $('filter').setAttribute('aria-expanded',String(!target.hidden));
+}
+function clearSearchSuggestions(){
+ clearTimeout(searchSuggestionTimer);
+ searchSuggestionTimer=null;
+ searchSuggestionRequest?.abort();
+ searchSuggestionRequest=null;
+ renderSearchResults([]);
+}
+async function fetchPlaceSuggestions(query,chargerMatches=localChargerSearchResults(query)){
+ const request=new AbortController();
+ searchSuggestionRequest=request;
+ const params=new URLSearchParams({q:query,limit:'5',lat:String(centre[0]),lon:String(centre[1])});
+ try{
+  const response=await fetch(`https://photon.komoot.io/api/?${params}`,{signal:request.signal});
+  if(!response.ok)throw Error(`Place search failed (${response.status}).`);
+  const data=await response.json();
+  if(request!==searchSuggestionRequest)return;
+  const seenPlaces=new Set();
+  const places=geocodedSearchResults(data).filter(item=>{
+   const key=normalizeChargerSearch(item.title);
+   if(item.kind==='place'&&seenPlaces.has(key))return false;
+   if(item.kind==='place')seenPlaces.add(key);
+   return true;
+  });
+  const namedChargers=chargerMatches.filter(item=>normalizeChargerSearch(item.title).includes(normalizeChargerSearch(query)));
+  const otherChargers=chargerMatches.filter(item=>!namedChargers.includes(item));
+  const items=[...namedChargers,...places,...otherChargers].slice(0,8);
+  renderSearchResults(items,items.length?'':'No matching charging stations or areas found.');
+ }catch(error){
+  if(request.signal.aborted)return;
+  const reason=error instanceof Error?error.message:String(error);
+  renderSearchResults(chargerMatches,chargerMatches.length?`Area search unavailable; showing matching chargers. ${reason}`:`Area search failed: ${reason}`);
+ }
+}
+function updateSearchSuggestions(){
+ clearTimeout(searchSuggestionTimer);
+ searchSuggestionRequest?.abort();
+ searchSuggestionRequest=null;
+ const query=$('filter').value.trim();
+ if(query.length<2){clearSearchSuggestions();return}
+ const chargerMatches=localChargerSearchResults(query);
+ renderSearchResults(chargerMatches,'Searching places…');
+ searchSuggestionTimer=setTimeout(()=>fetchPlaceSuggestions(query,chargerMatches),500);
+}
+function selectSearchResult(result){
+ clearSearchSuggestions();
+ manualSearchCentre=true;
+ if(result.kind==='place'){
+  $('filter').value='';
+  moveSearchCentre(result.lat,result.lon,result.title,true,true);
+  if(map)map.setView([result.lat,result.lon],13);
+  return;
+ }
+ $('filter').value=result.charger.name;
+ if(!result.charger.id&&!directory.some(charger=>charger.name===result.charger.name&&charger.lat===result.lat&&charger.lon===result.lon))
+  directory=[...directory,result.charger];
+ moveSearchCentre(result.lat,result.lon,result.title,false,false);
+ if(map)map.setView([result.lat,result.lon],16);
+}
 function chargerPowerLabel(charger){
  const explicit=Number(charger.powerKw??charger.powerKW??charger.power_kw);
  if(Number.isFinite(explicit)&&explicit>0)return `${explicit} kW`;
@@ -502,9 +628,24 @@ function setupMap(){
  $('radius').onchange=()=>moveSearchCentre(...centre,'Current search area');
  $('search').onclick=()=>{manualSearchCentre=true;const p=map?.getCenter().wrap();moveSearchCentre(...(p?[p.lat,p.lng]:centre),'Selected on map')};
  $('gps').onclick=()=>locationWatchId!==null?stopLocationTracking():startLocationTracking();
- $('filter').oninput=showStations;
+ $('filter').oninput=()=>{showStations();updateSearchSuggestions()};
+ $('filter').onkeydown=e=>{
+  if(e.key==='Escape'){clearSearchSuggestions();return}
+  if(e.key!=='Enter')return;
+  e.preventDefault();
+  clearTimeout(searchSuggestionTimer);
+  searchSuggestionTimer=null;
+  const query=$('filter').value.trim();
+  if(query.length<2)return;
+  searchSuggestionRequest?.abort();
+  fetchPlaceSuggestions(query).then(()=>{if(searchResults.length)selectSearchResult(searchResults[0])});
+ };
  $('charger-type').onchange=showStations;
- $('search-filter').onclick=showStations;
+ $('search-clear').onclick=()=>{
+  $('filter').value='';
+  clearSearchSuggestions();
+  showStations();
+ };
  $('customer-filter-toggle').onclick=()=>{
   const panel=$('customer-filters');
   panel.hidden=!panel.hidden;
