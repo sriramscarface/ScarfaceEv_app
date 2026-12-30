@@ -1,10 +1,73 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Scarface EV • EV charging</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:#132f29;font:15px "Segoe UI",Arial,sans-serif}header,nav,.row,.spread,.brand{display:flex;align-items:center;gap:12px}header,.spread{justify-content:space-between}header{background:white;border-bottom:1px solid #dde6e2;padding:16px 4vw;flex-wrap:wrap}.brand{font-size:26px;font-weight:800;letter-spacing:-1px}.logo,.symbol{display:grid;place-items:center;background:#d8fae5;color:#087948;border-radius:14px;width:44px;height:44px;font-size:23px}.logo{background:#0c513e;color:#8effac}button,input,select{font:inherit;border:1px solid #d5e0db;border-radius:11px;padding:12px;background:white;color:inherit;max-width:100%}button{font-weight:600;cursor:pointer}button:hover{filter:brightness(.94)}button:disabled{opacity:.48;cursor:default}nav button{border:none;color:#60736e}nav .on,.tag{background:#def8e8;color:#056b42}.primary{background:#08794d;color:white;border-color:transparent}.danger{color:#af3030}main{margin:auto;padding:30px 4vw;max-width:1600px}h1,h2,h3,p{margin:0 0 10px}h1{font-size:32px;letter-spacing:-1px}p,small,.muted{color:#586f69;line-height:1.5}small,.tag{font-size:13px}.tag{padding:5px 9px;border-radius:20px;font-weight:600;display:inline-block}.gray{background:#edf0ef;color:#53625e}.row,.spread{flex-wrap:wrap}.panel,.card,dialog{background:white;border:1px solid #dce6e1;border-radius:18px;padding:20px}.card{display:block;text-align:left;width:100%;font-weight:400;margin-bottom:10px}.card.selected{border:2px solid #138854;padding:19px}.card h3{font-size:17px}.grid{display:grid;grid-template-columns:360px 1fr;gap:20px;margin-top:20px}.list{overflow:auto;max-height:max(520px,calc(100vh - 255px));padding-right:4px}.map{position:relative;overflow:hidden;background:#e6e9de;border-radius:20px;min-height:520px;isolation:isolate}.map svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.pin{position:absolute;transform:translate(-50%,-100%);background:#126446;color:white;border:2px solid white;box-shadow:0 3px 8px #163e3930;padding:8px 12px;border-radius:30px;white-space:nowrap}.pin.selected{background:#17342c;outline:4px solid #6cec99;z-index:1}.pin.off{background:#687977}.pin:after{content:'';position:absolute;top:100%;left:45%;border:6px solid transparent;border-top-color:inherit}.caption{position:absolute;bottom:12px;left:12px;background:#fffe;padding:6px 10px;border-radius:8px;font-size:12px}.tools{margin:20px 0}.tools input{flex:1;min-width:150px}dialog{width:455px;max-width:94vw;color:inherit;box-shadow:0 16px 55px #10272033;padding:25px}dialog::backdrop{background:#12292066}label{display:block;margin:14px 0;font-weight:600}label input:not([type=checkbox]),label select{display:block;width:100%;margin-top:6px;font-weight:400}hr{border:none;border-top:1px solid #e3ebe7;margin:18px 0}.wide{width:100%;margin-top:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}.stats b{display:block;font-size:27px;margin-top:7px}.narrow{max-width:900px;margin:auto}.day{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:8px;margin-bottom:6px}.day label{margin:0}.day input{width:100%;padding:7px}a{color:#097247}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#133e32;color:white;padding:14px 24px;border-radius:14px;z-index:5}#err{color:#aa2727}.card p{margin-top:8px}.panel{margin:12px 0}footer{text-align:center;color:#62746a;padding:12px}
 @media(max-width:900px){nav{order:3;width:100%;overflow:auto}header{gap:6px}.grid{grid-template-columns:1fr}.map{grid-row:1;min-height:390px}.list{max-height:none}.stats{gap:5px}.stats .panel{padding:10px}main{padding:18px 3vw}.pin{font-size:12px;padding:6px}.brand{font-size:21px}}
-@media(max-width:520px){.brand{font-size:18px;gap:6px;white-space:nowrap}.logo{width:32px;height:32px}header{display:grid;grid-template-columns:auto minmax(0,1fr)}#account{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;justify-self:end;font-size:12px;padding:9px}nav{grid-column:1/-1}}</style>
+@media(max-width:520px){.brand{font-size:18px;gap:6px;white-space:nowrap}.logo{width:32px;height:32px}header{display:grid;grid-template-columns:auto minmax(0,1fr)}#account{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;justify-self:end;font-size:12px;padding:9px}nav{grid-column:1/-1}}
+:root{color-scheme:dark;--bg:#080D12;--surface:#141E28;--raised:#1B2834;--line:#293846;--text:#F8FAFC;--muted:#94A3B8;--teal:#00D4C8;--green:#32D96B}
+body{background:var(--bg);color:var(--text);font:15px/1.5 Inter,"Plus Jakarta Sans",system-ui,sans-serif}
+header,.panel,.card,dialog{background:var(--surface);border-color:var(--line);color:var(--text)}
+p,small,.muted{color:var(--muted)}
+button,input,select{min-height:44px;background:var(--raised);border-color:var(--line);color:var(--text)}
+button.primary,.primary{background:linear-gradient(135deg,var(--teal),var(--green));color:var(--bg)}
+nav .on,.tag{background:#10382F;color:#7EF5B0}
+.logo{background:var(--surface);color:var(--green);border:1px solid var(--line)}
+.symbol{background:#10382F;color:var(--teal)}
+.panel,.card,dialog{border-radius:18px;box-shadow:0 12px 32px #0003}
+.card.selected{border-color:var(--teal);box-shadow:0 0 0 2px #00D4C833}
+.map svg{filter:brightness(.72) saturate(.8)}
+.pin{background:#087F5B}
+.pin.selected{background:#00D4C8;color:#080D12;outline-color:#00FF8866}
+.pin.off{background:#64748B}
+.caption,#toast{background:#141E28;color:#F8FAFC}
+dialog::backdrop{background:#03070bcc;backdrop-filter:blur(5px)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media(prefers-color-scheme:light){
+ :root{color-scheme:light;--bg:#F0F4F5;--surface:#FFFFFF;--raised:#E2E8EC;--line:#CBD5DE;--text:#101820;--muted:#64748B;--teal:#00AFA9;--green:#32D96B}
+ body{background:var(--bg);color:var(--text)}
+ header,.panel,.card,dialog{background:var(--surface);border-color:var(--line);color:var(--text)}
+ .map svg{filter:none}
+ .caption{background:#fff;color:var(--text)}
+}
+@media(max-width:830px){
+ header nav{position:fixed;z-index:5;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));left:12px;width:auto;justify-content:space-around;gap:4px;padding:7px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 12px 32px #0005}
+ header nav button{flex:1;min-height:50px;border-radius:12px;background:transparent;color:var(--muted)}
+ header nav .on{background:#10382F;color:#7EF5B0}
+ main{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+ #toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+h1{font-size:32px;line-height:1.25}
+h2{font-size:24px;line-height:1.3}
+h3,.card h3{font-size:18px;line-height:1.35}
+label{font-size:14px;line-height:1.4}
+input,select{font-size:16px}
+button{font-size:15px;line-height:1.35}
+main{padding:32px 4vw}
+.grid{gap:24px}
+dialog{padding:24px}
+.stats{gap:16px}
+@media(max-width:900px){
+ main{padding:16px 4vw}
+ .grid{gap:16px}
+ .stats{gap:8px}
+ .stats .panel{padding:12px}
+ h1{font-size:24px}
+ h2{font-size:20px}
+ h3,.card h3{font-size:16px}
+ p{font-size:14px}
+ button{font-size:14px}
+ .stats b{font-size:22px}
+ .day{grid-template-columns:1fr}
+ header nav button{font-size:14px}
+}
+@media(max-width:520px){
+ #account{font-size:13px;padding:8px}
+ dialog{max-width:calc(100vw - 24px);padding:16px}
+}
+</style>
 <header><div class=brand><span class=logo>ϟ</span>Scarface EV</div><nav></nav><button id=account onclick="profiles()"></button></header>
-<main></main><footer>Local demo • Sample stations and simulated credits • Saved in this browser</footer>
+<main></main><footer>Local demo • Fictional stations and simulated credits • No payment is processed; data stays in this browser</footer>
 <dialog><div class=spread><h2 id=title></h2><button aria-label=Close onclick="dlg.close()">✕</button></div><section></section><p id=err role=alert></p></dialog><div hidden id=toast role=status></div>
 <script>
 'use strict';

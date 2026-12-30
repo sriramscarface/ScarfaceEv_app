@@ -90,8 +90,8 @@ struct ProfileView: View {
                     
                     Button(action: { showAddCredits = true }) {
                         HStack {
-                            Image(systemName: "plus.circle.fill")
-                            Text("Add Credits")
+                            Image(systemName: "creditcard")
+                            Text("Wallet availability")
                         }
                     }
                 }
