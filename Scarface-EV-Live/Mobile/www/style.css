@@ -190,9 +190,9 @@ body.admin-mode .profile-summary strong,body.admin-mode .profile-summary span{di
 body.admin-mode .profile-summary span{margin-top:4px;color:#71809e;font-size:14px}
 body.admin-mode .admin-profile-form{display:grid;gap:16px;max-width:640px}
 body.admin-mode .admin-profile-accounts{margin-top:28px;padding-top:24px;border-top:1px solid var(--app-line)}
-body.admin-mode .profile-photo-wrap{display:flex;align-items:center;gap:16px;margin-bottom:4px}
+body.admin-mode .profile-photo-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;margin-bottom:4px}
 body.admin-mode .profile-photo-wrap img{width:96px;height:96px;object-fit:cover;border:3px solid #edf1ff;border-radius:50%;background:#edf1ff}
-body.admin-mode .profile-photo-button{display:inline-block;padding:10px 14px;border:1px solid #dfe5f0;border-radius:10px;color:#405fb9;cursor:pointer;font-weight:700}
+body.admin-mode .profile-photo-button{display:inline-block;padding:6px 10px;border:1px solid #dfe5f0;border-radius:8px;color:#405fb9;cursor:pointer;font-size:13px;font-weight:700}
 body.admin-mode .profile-photo-button:hover{background:#edf1ff}
 body.admin-mode .admin-profile-form .row{justify-content:flex-start;gap:10px}
 body.admin-mode .profile-button-avatar{width:44px;height:44px;object-fit:cover;border-radius:50%}
@@ -452,7 +452,7 @@ body.admin-mode #incoming .admin-request-meta p{color:var(--app-muted)}
 body.admin-mode .admin-station-request-heading strong{color:var(--app-text)}
 body.admin-mode .admin-station-request-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 body.admin-mode #charger-details{display:grid;gap:14px}
-.admin-settings-list{max-width:760px;margin:0 auto 20px;overflow:hidden;border:1px solid var(--app-line);border-radius:16px;background:var(--app-surface)}
+.admin-settings-list{max-width:760px;margin:0 0 20px;overflow:hidden;border:1px solid var(--app-line);border-radius:16px;background:var(--app-surface)}
 .admin-setting-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto 20px;align-items:center;gap:14px;width:100%;min-height:84px;margin:0;padding:16px 20px;border:0;border-bottom:1px solid var(--app-line);border-radius:0;background:var(--app-surface);text-align:left}
 .admin-setting-row:last-child{border-bottom:0}
 .admin-setting-row:hover,body.admin-mode .admin-setting-row:hover{background:#202923;color:var(--app-text)}
