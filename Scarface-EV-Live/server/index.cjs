@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
+const compression = require('compression');
 const cors = require('cors');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
@@ -27,6 +28,7 @@ const adminEmails = new Set([
 const publicRoot = path.resolve(__dirname, '../Mobile/www');
 
 app.disable('x-powered-by');
+app.use(compression());
 app.use(cors({
   origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',').map(x => x.trim()) : true,
   credentials: false
@@ -642,7 +644,14 @@ app.delete('/api/users/me', requireDatabase, requireAuth, async (req, res, next)
 });
 
 app.get('/api/*path', (req, res) => res.status(404).json({ error: 'API route not found.' }));
-app.use(express.static(publicRoot, { extensions: ['html'] }));
+app.use(express.static(publicRoot, {
+  extensions: ['html'],
+  setHeaders(res, filePath) {
+    res.setHeader('Cache-Control', path.extname(filePath) === '.html'
+      ? 'no-cache'
+      : 'public, max-age=0, must-revalidate');
+  }
+}));
 app.get('*path', (req, res) => res.sendFile(path.join(publicRoot, 'index.html')));
 
 app.use((error, req, res, next) => {
