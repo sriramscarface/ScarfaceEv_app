@@ -8,8 +8,10 @@ const cors = require('cors');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const { Pool } = require('pg');
+const bookingRules = require('./booking-rules.cjs');
 
 const app = express();
+
 const port = Number(process.env.PORT || 5180);
 const pool = process.env.DATABASE_URL
   ? new Pool({
@@ -40,11 +42,7 @@ function httpError(status, message) {
 }
 
 function parseBookingMinutes(value) {
-  const minutes = Number(value);
-  if (!Number.isSafeInteger(minutes) || minutes < 1) {
-    throw httpError(400, 'Choose a positive whole-number duration in minutes.');
-  }
-  return minutes;
+    return bookingRules.calculateDuration(value, 'minutes');
 }
 
 function requireDatabase(req, res, next) {
@@ -81,9 +79,12 @@ function normalizeEmail(email) {
 }
 
 function validateEmail(email) {
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw httpError(400, 'Enter a valid email address.');
-  }
+    if (!bookingRules.validateEmail(email)) {
+        throw httpError(
+            400,
+            'Enter a valid email address.'
+        );
+    }
 }
 
 function hashOtp(email, code) {
@@ -247,7 +248,12 @@ app.post('/api/auth/verify-otp', requireDatabase, async (req, res, next) => {
     const email = normalizeEmail(req.body.email);
     const code = String(req.body.code || '').trim();
     validateEmail(email);
-    if (!/^\d{6}$/.test(code)) throw httpError(400, 'Enter the six-digit verification code.');
+    if (!bookingRules.validateOTP(code)) {
+    throw httpError(
+        400,
+        'Enter the six-digit verification code.'
+    );
+}
     await client.query('BEGIN');
     const challenge = await client.query(
       'SELECT * FROM otp_challenges WHERE email=$1 FOR UPDATE',
@@ -475,8 +481,22 @@ app.post('/api/bookings', requireDatabase, requireAuth, async (req, res, next) =
     const found = await client.query('SELECT * FROM stations WHERE id=$1 FOR UPDATE', [station]);
     if (!found.rowCount) throw httpError(404, 'Station not found.');
     const s = found.rows[0];
-    if (s.owner_id === req.auth.sub) throw httpError(400, 'You cannot request your own station.');
-    if (!s.enabled || s.locked_booking_id) throw httpError(409, 'This station is not available.');
+
+bookingRules.validateCharger(s, req.auth.sub);
+const existingBooking = await client.query(
+    `SELECT id FROM bookings
+     WHERE driver_id = $1
+     AND station_id = $2
+     AND status IN ('pending', 'accepted', 'active')`,
+    [req.auth.sub, s.id]
+);
+
+if (existingBooking.rowCount > 0) {
+    throw httpError(
+        409,
+        'You already have an active or pending booking for this charger.'
+    );
+}
     const data = native
       ? { ...d, id: undefined, chargerId: s.id, hostId: s.owner_id, driverId: req.auth.sub, status: 'pending' }
       : { station: s.id, host: s.owner_id, driver: req.auth.sub, minutes, scheduledStartTime, state: 'pending', created: new Date().toISOString() };
