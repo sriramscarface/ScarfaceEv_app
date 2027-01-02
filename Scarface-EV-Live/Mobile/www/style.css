@@ -1,4 +1,4 @@
-*{box-sizing:border-box}*[hidden]{display:none!important}body{background:#080D12;color:#F8FAFC;font:16px/1.5 Inter,"Plus Jakarta Sans",system-ui,sans-serif;margin:0;padding-top:env(safe-area-inset-top)}
+*{box-sizing:border-box}*[hidden]{display:none!important}body{background:#080D12;color:#F8FAFC;font:16px/1.5 "Times New Roman",Times,serif;margin:0;padding-top:env(safe-area-inset-top)}
 header,nav,.row,strong{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row{justify-content:space-between}
 header{background:white;padding:15px 4%;border-bottom:1px solid #d6e3df}strong{font-size:23px;letter-spacing:-1px}.brand-mark{display:block;width:40px;height:40px;border-radius:13px;flex:none}
 #app-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.app-title{justify-self:center;margin:0}.role-nav{display:none}.profile-button{justify-self:end;width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;background:#dff3e7;color:#075940;font-size:16px}
@@ -1351,13 +1351,13 @@ body h1,body.admin-mode h1,body.customer-mode h1,#auth-screen h1{
 #auth-screen .auth-card h1{color:#fff!important}
 body h2,body.admin-mode h2,body.customer-mode h2{
  font-size:16px!important;
- font-weight:600!important;
+ font-weight:700!important;
  line-height:1.4!important;
  letter-spacing:normal!important;
 }
 body h3,body.admin-mode h3,body.customer-mode h3{
  font-size:14px!important;
- font-weight:500!important;
+ font-weight:700!important;
  line-height:1.4!important;
  letter-spacing:normal!important;
 }
