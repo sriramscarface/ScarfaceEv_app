@@ -2,16 +2,15 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Scarface EV • Find charging</title>
-<link rel="icon" type="image/png" href="brand-mark.png">
-<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="icon" type="image/jpeg" href="brand-mark.jpg">
+<link rel="preload" as="image" href="ev-login-illustration.jpg" fetchpriority="high">
 <link rel="stylesheet" href="style.css">
-<script defer src="vendor/leaflet.js"></script>
 <script defer src="app.js"></script>
 </head><body>
 <section id="auth-screen" aria-labelledby="auth-title">
 <div class="auth-shell">
 <div class="auth-card">
-<strong><img class="brand-mark" src="brand-mark.png" alt=""> Scarface EV</strong>
+<strong><img class="brand-mark" src="brand-mark.jpg" alt=""> Scarface EV</strong>
 <h1 id="auth-title">Welcome</h1>
 <p id="auth-description">Enter your email to receive a secure verification code.</p>
 <form id="email-login">
@@ -37,7 +36,7 @@
 <button id="menu-overlay" class="menu-overlay" aria-label="Close navigation menu" hidden></button>
 <aside id="admin-sidebar" hidden>
 <div class="sidebar-brand">
-<img class="brand-mark" src="brand-mark.png" alt="">
+<img class="brand-mark" src="brand-mark.jpg" alt="">
 <div><strong>Scarface EV</strong></div>
 </div>
 <nav id="admin-menu" class="side-nav" aria-label="Admin navigation">
@@ -142,7 +141,7 @@
 <section class="admin-page admin-section" id="admin-profile-section" hidden>
 <div class="admin-page-heading"><div><p class="detail-eyebrow">YOUR ACCOUNT</p><h1>Profile</h1><p>Manage your administrator details.</p></div></div>
 <form id="admin-profile-form" class="admin-profile-form">
-<div class="profile-photo-wrap"><img id="admin-profile-avatar" src="brand-mark.png" alt="Profile photo"><label class="profile-photo-button" for="admin-profile-image">Change photo</label><input id="admin-profile-image" type="file" accept="image/jpeg,image/png" hidden></div>
+<div class="profile-photo-wrap"><img id="admin-profile-avatar" src="brand-mark.jpg" alt="Profile photo"><label class="profile-photo-button" for="admin-profile-image">Change photo</label><input id="admin-profile-image" type="file" accept="image/jpeg,image/png" hidden></div>
 <label>Full name<input id="admin-profile-name" name="name" maxlength="80" required></label>
 <label>Registered email<input id="admin-profile-email" type="email" readonly></label>
 <div class="row"><button class="primary" type="submit">Save profile</button><button id="admin-profile-remove-photo" type="button">Remove photo</button></div>
